@@ -1,0 +1,19 @@
+{
+  "name": "diary",
+  "productName": "Diary",
+  "version": "1.0.0",
+  "description": "A desktop journal that feels like a paper notebook: handwriting, inks, polaroids, a pen and highlighter, and voice notes",
+  "keywords": ["journal", "diary", "electron", "notes", "handwriting"],
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . Diary --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=icon.ico --app-version=1.0.0 --win32metadata.ProductName=Diary --win32metadata.FileDescription=Diary --win32metadata.CompanyName=Diary --ignore=^/dist --ignore=^/install\\.ps1$ --ignore=^/make-icon\\.ps1$",
+    "install-app": "powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.7.0"
+  }
+}

@@ -1,0 +1,2612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diary</title>
+<link rel="icon" href="icon.png">
+<style>
+  @font-face {
+    font-family: "Caveat";
+    src: url(fonts/caveat-latin.woff2) format("woff2");
+    font-weight: 400 700;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Caveat";
+    src: url(fonts/caveat-latin-ext.woff2) format("woff2");
+    font-weight: 400 700;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: "Patrick Hand";
+    src: url(fonts/patrickhand-latin.woff2) format("woff2");
+  }
+  @font-face {
+    font-family: "Hyraun";
+    src: url(fonts/hyraun.ttf) format("truetype");
+  }
+
+  :root {
+    /* desk */
+    --desk: #161513;
+    --desk-text: #c9c2b6;
+    --desk-muted: #8a847a;
+
+    /* cloth cover */
+    --cover: #2d3a31;
+    --cover-edge: #243028;
+
+    /* paper */
+    --paper: #f6efdf;
+    --paper-raised: #ece3cf;
+    --paper-edge: #ddd2ba;
+    --photo-paper: #fdfcf8;
+    --gutter: rgba(70, 50, 25, 0.16);
+    --rule: rgba(64, 92, 130, 0.28);
+    --margin-line: rgba(186, 76, 70, 0.38);
+    --hair: rgba(31, 27, 22, 0.10);
+
+    /* text on paper */
+    --ink-1: #1f1b16;
+    --ink-2: #5e554a;
+    --ink-3: #7b7266;
+
+    /* pens */
+    --pen: #1f2c4d;
+
+    /* signature */
+    --ribbon: #9b2a24;
+    --ribbon-dark: #7a1f1a;
+
+    --hand: "Hyraun", "Caveat", "Ink Free", "Segoe Print", cursive;
+    --label: "Patrick Hand", "Ink Free", "Segoe Print", cursive;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --line: 36px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    background: var(--desk);
+    color: var(--ink-1);
+    font-family: var(--label);
+    font-size: 16px;
+    display: grid;
+    /* one fixed cell the size of the window: a long page can never stretch the book */
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding: 24px 32px 64px;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, textarea { font: inherit; color: inherit; }
+
+  /* desktop app: the window has no frame, so the desk itself is the title bar */
+  .titlebar { display: none; }
+  html.desktop body { padding-top: 48px; }
+  html.desktop .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 36px;
+    padding-left: 16px;
+    font-family: var(--label);
+    font-size: 15px;
+    color: var(--desk-muted);
+    -webkit-app-region: drag;
+    user-select: none;
+  }
+  html.desktop .titlebar img { width: 16px; height: 16px; }
+
+  /* ---------- book ---------- */
+
+  .book {
+    position: relative;
+    width: min(1240px, 100%);
+    height: min(820px, 100%);
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--cover);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px var(--cover-edge),
+      0 24px 48px rgba(0, 0, 0, 0.45),
+      0 4px 12px rgba(0, 0, 0, 0.3);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .page {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page.left {
+    border-radius: 4px 0 0 4px;
+    background-image: linear-gradient(to left, var(--gutter), transparent 48px);
+    box-shadow: -1px 0 0 var(--paper-raised), -2px 0 0 var(--paper-edge), -3px 0 0 var(--paper-raised), -4px 0 0 var(--paper-edge);
+    padding: 40px 48px 24px 48px;
+  }
+
+  .page.right {
+    border-radius: 0 4px 4px 0;
+    background-image: linear-gradient(to right, var(--gutter), transparent 48px);
+    box-shadow: 1px 0 0 var(--paper-raised), 2px 0 0 var(--paper-edge), 3px 0 0 var(--paper-raised), 4px 0 0 var(--paper-edge);
+    padding: 40px 64px 24px 0;
+  }
+  .page.right.dropping { background-color: #f1e8d5; }
+
+  .crease {
+    position: absolute;
+    top: 12px; bottom: 12px; left: 50%;
+    width: 1px;
+    background: rgba(60, 40, 20, 0.22);
+    pointer-events: none;
+  }
+
+  /* ribbon bookmark */
+  .ribbon {
+    position: absolute;
+    right: 40px;
+    top: -4px;
+    bottom: -52px;
+    width: 16px;
+    background: linear-gradient(to right, var(--ribbon-dark), var(--ribbon) 40%, var(--ribbon) 70%, var(--ribbon-dark));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* ---------- left page: index ---------- */
+
+  .index-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .book-title {
+    font-family: var(--hand);
+    font-size: 54px;
+    font-weight: 400;
+    -webkit-text-stroke: 0.45px currentColor;
+    line-height: 1;
+    margin: 0;
+    color: var(--ink-1);
+  }
+
+  .book-title small {
+    font-family: var(--label);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ink-3);
+    margin-left: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ink-1);
+    color: var(--paper);
+    font-family: var(--label);
+    font-size: 17px;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), transform 150ms var(--ease);
+  }
+  .btn:hover { background: #3a332b; }
+  .btn:active { transform: scale(0.97); }
+  .btn svg { width: 16px; height: 16px; }
+
+  .search {
+    position: relative;
+    margin-top: 24px;
+  }
+  .search svg {
+    position: absolute;
+    left: 0; top: 50%;
+    width: 16px; height: 16px;
+    transform: translateY(-50%);
+    color: var(--ink-3);
+  }
+  .search input {
+    width: 100%;
+    height: 40px;
+    padding: 0 0 0 28px;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    background: transparent;
+    font-family: var(--hand);
+    font-size: 28px;
+    outline: none;
+    transition: border-color 150ms var(--ease);
+  }
+  .search input::placeholder { color: var(--ink-3); }
+  .search input:focus { border-bottom-color: rgba(31, 27, 22, 0.35); }
+
+  .entries {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 16px -12px 0;
+    padding: 0 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(31,27,22,0.2) transparent;
+  }
+
+  .month {
+    font-family: var(--label);
+    font-size: 15px;
+    color: var(--ink-3);
+    margin: 24px 0 4px;
+  }
+  .month:first-child { margin-top: 8px; }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px;
+    margin: 0 -12px;
+    width: calc(100% + 24px);
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease);
+  }
+  .entry:hover { background: rgba(236, 227, 207, 0.6); }
+  .entry[aria-current="true"] { background: var(--paper-raised); }
+  .entry:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+
+  .entry .day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+  .entry .day b {
+    font-family: var(--hand);
+    font-weight: 400;
+    -webkit-text-stroke: 0.45px currentColor;
+    font-size: 34px;
+    color: var(--ink-1);
+  }
+  .entry .day span {
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+  .entry .excerpt {
+    font-family: var(--hand);
+    font-size: 28px;
+    color: var(--ink-c, var(--pen));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entry .excerpt.blank { color: var(--ink-3); }
+  .entry .time {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .entry .time svg { width: 16px; height: 16px; }
+
+  .nothing {
+    font-family: var(--hand);
+    font-size: 28px;
+    color: var(--ink-3);
+    padding: 16px 0;
+  }
+
+  .index-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 16px;
+    font-size: 15px;
+    color: var(--ink-3);
+  }
+  .links { display: flex; gap: 16px; }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    padding: 4px 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 150ms var(--ease);
+  }
+  .link:hover { color: var(--ink-1); }
+  .link svg { width: 16px; height: 16px; }
+
+  /* ---------- right page: the open entry ---------- */
+
+  .margin {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 72px;
+    width: 1px;
+    background: var(--margin-line);
+    pointer-events: none;
+  }
+
+  .sheet {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-left: 88px;
+  }
+  .sheet.turning { animation: turn 360ms var(--ease); }
+  @keyframes turn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .entry-head {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .date { margin: 0; }
+  .date-btn {
+    display: block;
+    margin: 0 0 0 -8px;
+    padding: 0 8px 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-family: var(--hand);
+    font-size: 54px;
+    font-weight: 400;
+    -webkit-text-stroke: 0.45px currentColor;
+    line-height: 1;
+    text-align: left;
+    color: var(--ink-1);
+    cursor: pointer;
+    text-decoration: underline 1.5px transparent;
+    text-underline-offset: 8px;
+    transition: text-decoration-color 150ms var(--ease), background-color 150ms var(--ease);
+  }
+  .date-btn:hover { text-decoration-color: rgba(31, 27, 22, 0.3); }
+  .date-btn[aria-expanded="true"] { background: var(--paper-raised); }
+  .date-meta {
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* the pen tray: tools on the left, page actions on the right */
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 16px;
+  }
+
+  .icon-btn:focus-visible, .btn:focus-visible, .link:focus-visible,
+  .date-btn:focus-visible, .polaroid:focus-visible {
+    outline: 2px solid var(--pen); outline-offset: 2px;
+  }
+
+  .icon-btn {
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .icon-btn:hover { background: var(--paper-raised); color: var(--ink-1); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* polaroids live inside the text and float; the words wrap around them.
+     Height incl. margins = 216px = 6 ruled lines, so text stays on the rules. */
+  .polaroid {
+    float: right;
+    display: block;
+    width: 160px;
+    margin: 6px 0 26px 24px;
+    padding: 8px 8px 0;
+    border-radius: 2px;
+    background: var(--photo-paper);
+    box-shadow: 0 1px 2px rgba(40, 30, 15, 0.12), 0 6px 16px rgba(40, 30, 15, 0.14);
+    transform: rotate(var(--r, 0deg));
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    line-height: 0;
+    transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), opacity 180ms var(--ease);
+  }
+  .polaroid.left { float: left; margin: 6px 24px 26px 0; }
+  /* photos placed back to back stack in a column instead of squeezing the words */
+  .polaroid.stacked { clear: both; }
+  .polaroid:hover {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow: 0 2px 4px rgba(40, 30, 15, 0.12), 0 10px 24px rgba(40, 30, 15, 0.18);
+  }
+  .polaroid img {
+    display: block;
+    width: 144px;
+    height: 144px;
+    object-fit: cover;
+    background: #e6e0d2;
+    pointer-events: none;
+  }
+  .polaroid .cap {
+    display: block;
+    height: 32px;
+    font-family: var(--hand);
+    font-size: 24px;
+    line-height: 32px;
+    color: var(--ink-2);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .polaroid.placeholder {
+    opacity: 0.3;
+    box-shadow: none;
+    outline: 1.5px dashed rgba(31, 27, 22, 0.35);
+    outline-offset: 2px;
+    pointer-events: none;
+  }
+  .polaroid.ghost {
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 30;
+    margin: 0;
+    float: none;
+    pointer-events: none;
+    cursor: grabbing;
+    box-shadow: 0 4px 8px rgba(40, 30, 15, 0.16), 0 18px 36px rgba(40, 30, 15, 0.28);
+    transition: none;
+  }
+  body.dragging, body.dragging * { cursor: grabbing !important; }
+
+  .writing-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    margin-top: 24px;
+    margin-right: 16px;
+  }
+  /* the scroller carries the ruled paper; text and drawings scroll together on it */
+  .scroller {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+    background-attachment: local;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(31,27,22,0.2) transparent;
+  }
+  .writing {
+    min-height: 100%;
+    outline: none;
+    padding: 7px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-family: var(--hand);
+    font-size: 32px;
+    line-height: var(--line);
+    color: var(--ink-c, var(--pen));
+    caret-color: var(--ink-c, var(--pen));
+    -webkit-text-stroke-color: currentColor;
+  }
+  /* Every ink writes at the same weight (0.2px), so text looks the same size whatever the ink.
+     Ink weight sits on classes with fixed values (not variables), and is repeated for
+     selected and spell-checked text: Chromium repaints those words from the highlight
+     style, which otherwise drops the stroke and makes them look thinner. */
+  .w-marker, .w-marker::selection, .w-marker::spelling-error, .w-marker::grammar-error { -webkit-text-stroke-width: 0.2px; -webkit-text-stroke-color: currentColor; }
+  .w-ink, .w-ink::selection, .w-ink::spelling-error, .w-ink::grammar-error { -webkit-text-stroke-width: 0.2px; -webkit-text-stroke-color: currentColor; }
+  .w-pencil, .w-pencil::selection, .w-pencil::spelling-error, .w-pencil::grammar-error { -webkit-text-stroke-width: 0.2px; -webkit-text-stroke-color: currentColor; }
+  .w-custom, .w-custom::selection, .w-custom::spelling-error, .w-custom::grammar-error { -webkit-text-stroke-width: 0.2px; -webkit-text-stroke-color: currentColor; }
+  .run { caret-color: currentColor; }
+  .writing .polaroid, .writing .voice { -webkit-text-stroke: 0; }
+
+  /* voice notes: a small paper tag, two ruled lines tall (48 + 24 margin = 72px) */
+  .voice {
+    position: relative;
+    float: right;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 196px;
+    height: 48px;
+    margin: 12px 0 12px 24px;
+    padding: 0 12px 0 8px;
+    border-radius: 4px;
+    background: var(--photo-paper);
+    box-shadow: 0 1px 2px rgba(40, 30, 15, 0.12), 0 4px 12px rgba(40, 30, 15, 0.12);
+    transform: rotate(var(--r, 0deg));
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    line-height: 0;
+    transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), opacity 180ms var(--ease);
+  }
+  .voice.left { float: left; margin: 12px 24px 12px 0; }
+  .voice.stacked { clear: both; }
+  .voice:hover { transform: rotate(0deg) translateY(-1px); box-shadow: 0 2px 4px rgba(40, 30, 15, 0.12), 0 8px 20px rgba(40, 30, 15, 0.16); }
+  .voice:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+  .vplay {
+    flex: none;
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border-radius: 16px;
+    background: var(--ink-1);
+    color: var(--photo-paper);
+  }
+  .vplay svg { width: 14px; height: 14px; }
+  .wave { position: relative; flex: 1; height: 24px; }
+  .bars { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; }
+  .bars i { flex: 1; min-height: 3px; border-radius: 1px; background: rgba(31, 27, 22, 0.22); }
+  .bars.played { clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); }
+  .bars.played i { background: var(--ink-c, var(--pen)); }
+  .vtime {
+    flex: none;
+    min-width: 28px;
+    font-family: var(--label);
+    font-size: 14px;
+    line-height: 1;
+    text-align: right;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .vdel {
+    position: absolute;
+    top: -8px; right: -8px;
+    width: 20px; height: 20px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: var(--paper-raised);
+    color: var(--ink-2);
+    box-shadow: 0 1px 2px rgba(40, 30, 15, 0.2);
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .voice:hover .vdel, .voice:focus-visible .vdel, .vdel.arm { opacity: 1; }
+  .vdel.arm { background: var(--ribbon); color: #fff; }
+  .vdel svg { width: 12px; height: 12px; }
+  .voice.placeholder {
+    opacity: 0.3;
+    box-shadow: none;
+    outline: 1.5px dashed rgba(31, 27, 22, 0.35);
+    outline-offset: 2px;
+    pointer-events: none;
+  }
+  .voice.ghost {
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 30;
+    margin: 0;
+    float: none;
+    pointer-events: none;
+    box-shadow: 0 4px 8px rgba(40, 30, 15, 0.16), 0 18px 36px rgba(40, 30, 15, 0.28);
+    transition: none;
+  }
+
+  /* recording pill in the tool row */
+  .recorder {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 4px 0 12px;
+    border-radius: 16px;
+    background: #f6dfdb;
+    color: var(--ribbon-dark);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .recorder[hidden], .icon-btn[hidden] { display: none; }
+  .rec-dot { width: 8px; height: 8px; margin-right: 4px; border-radius: 4px; background: var(--ribbon); animation: rec-live 1.2s ease-in-out infinite; }
+  @keyframes rec-live { 50% { opacity: 0.3; } }
+  @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+  .rec-btn {
+    width: 24px; height: 24px;
+    display: grid; place-items: center;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ribbon-dark);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease);
+  }
+  .rec-btn:hover { background: rgba(155, 42, 36, 0.12); }
+  .rec-btn:focus-visible { outline: 2px solid var(--ribbon-dark); outline-offset: 1px; }
+  .rec-btn svg { width: 14px; height: 14px; }
+  .writing::selection, .writing *::selection { background: rgba(155, 42, 36, 0.18); }
+
+  /* pen and highlighter strokes; multiply makes them sit in the paper like real ink */
+  .ink {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%;
+    overflow: visible;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .ink path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .writing-wrap.drawing .ink { pointer-events: auto; cursor: crosshair; touch-action: none; }
+  .writing-wrap.erasing .ink {
+    pointer-events: auto;
+    touch-action: none;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='10' fill='white' fill-opacity='0.6' stroke='%231f1b16' stroke-width='1.5'/%3E%3C/svg%3E") 12 12, cell;
+  }
+
+  .hint {
+    position: absolute;
+    top: 7px; left: 0;
+    font-family: var(--hand);
+    font-size: 32px;
+    line-height: var(--line);
+    color: rgba(123, 114, 102, 0.7);
+    pointer-events: none;
+  }
+  .hint[hidden] { display: none; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 16px 0 88px;
+    font-size: 15px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* writing tools */
+  .toolset {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 10px;
+    background: rgba(236, 227, 207, 0.8);
+  }
+  .tool {
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .tool:hover { color: var(--ink-1); }
+  .tool[aria-checked="true"] { background: var(--paper); color: var(--ink-1); box-shadow: 0 1px 2px rgba(40, 30, 15, 0.14); }
+  .tool svg { width: 18px; height: 18px; }
+  .tools .sep { flex: 1; }
+  .swatch-btn {
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease);
+  }
+  .swatch-btn:hover, .swatch-btn[aria-expanded="true"] { background: var(--paper-raised); }
+  .swatch-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+  .swatch-btn i {
+    width: 20px; height: 20px;
+    border-radius: 10px;
+    background: var(--sw, #1f2c4d);
+    opacity: var(--swo, 1);
+    box-shadow: inset 0 0 0 1px rgba(31, 27, 22, 0.15);
+  }
+  .icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; color: var(--ink-3); }
+  .tool:focus-visible, .swatch-btn:focus-visible, .sw:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+  /* popovers on the page */
+  .pop {
+    position: absolute;
+    z-index: 4;
+    padding: 16px;
+    border-radius: 12px;
+    background: #fffaf0;
+    box-shadow: 0 0 0 1px var(--hair), 0 8px 24px rgba(40, 30, 15, 0.14);
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+    transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+  }
+  .pop.open { opacity: 1; transform: none; pointer-events: auto; }
+  .pop p {
+    margin: 0 0 12px;
+    font-family: var(--hand);
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .pop .row { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .confirm { top: 84px; right: 80px; width: 248px; }
+
+  .swatch-pop { top: 84px; right: 80px; width: 296px; }
+  .swatch-pop h3 {
+    margin: 0 0 12px;
+    font-family: var(--label);
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 28px);
+    gap: 4px;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .sw {
+    position: relative;
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    border: 0;
+    border-radius: 14px;
+    background: var(--c);
+    color: var(--ink-2);
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(31, 27, 22, 0.12);
+  }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 4px var(--c); }
+  .sw.custom { background: var(--paper-raised); }
+  .sw.custom[aria-pressed="true"] { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 4px var(--ink-2); }
+  .sw.custom svg { width: 16px; height: 16px; }
+  .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .slider {
+    display: grid;
+    grid-template-columns: 56px 1fr 40px;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .slider[hidden] { display: none; }
+  .slider input { width: 100%; accent-color: var(--ink-1); }
+  .slider output { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .preview {
+    display: block;
+    width: 100%;
+    height: 56px;
+    margin-top: 8px;
+    border-radius: 8px;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  .preview .ph { mix-blend-mode: multiply; }
+
+  .date-pop { top: 92px; left: 80px; width: 320px; }
+  .date-pop .fields {
+    display: grid;
+    grid-template-columns: 1fr 120px;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .date-pop label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .date-pop input {
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    font-family: var(--label);
+    font-size: 17px;
+    color: var(--ink-1);
+    outline: none;
+  }
+  .date-pop input:focus { box-shadow: inset 0 0 0 1px rgba(31, 27, 22, 0.4); }
+
+  .btn.quiet { background: var(--paper-raised); color: var(--ink-1); }
+  .btn.quiet:hover { background: #e3d8c0; }
+  .btn.danger { background: var(--ribbon); }
+  .btn.danger:hover { background: var(--ribbon-dark); }
+
+  .entries-toggle { display: none; }
+
+  /* ---------- photo preview ---------- */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    align-items: center;
+    gap: 16px;
+    padding: 32px 32px 24px;
+    background: rgba(12, 11, 10, 0.82);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease);
+  }
+  .lightbox.open { opacity: 1; pointer-events: auto; }
+
+  .big {
+    margin: 0;
+    padding: 16px 16px 0;
+    border-radius: 2px;
+    background: var(--photo-paper);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    transform: rotate(-1deg) translateY(8px) scale(0.98);
+    transition: transform 300ms var(--ease);
+  }
+  .lightbox.open .big { transform: rotate(-1deg); }
+  .big img {
+    display: block;
+    max-width: min(78vw, 960px);
+    max-height: calc(100vh - 200px);
+    min-width: 240px;
+    object-fit: contain;
+    background: #e6e0d2;
+  }
+  .big input {
+    display: block;
+    width: 100%;
+    height: 64px;
+    border: 0;
+    background: transparent;
+    font-family: var(--hand);
+    font-size: 36px;
+    text-align: center;
+    color: var(--ink-1);
+    outline: none;
+  }
+  .big input::placeholder { color: rgba(123, 114, 102, 0.6); }
+
+  .lb-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--desk-text);
+    font-size: 16px;
+  }
+  .lb-bar .count {
+    min-width: 64px;
+    text-align: center;
+    color: var(--desk-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--desk-text);
+    font-family: var(--label);
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .lb-btn:hover { background: rgba(255, 255, 255, 0.08); color: #efe9de; }
+  .lb-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+  .lb-btn.warn { color: #e8a29d; }
+  .lb-btn svg { width: 18px; height: 18px; }
+  .lb-btn:focus-visible { outline: 2px solid #efe9de; outline-offset: 2px; }
+  .lb-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.12); margin: 0 8px; }
+
+  /* ---------- narrow windows: one page at a time ---------- */
+  @media (max-width: 900px) {
+    body { padding: 16px 16px 48px; }
+    .book { grid-template-columns: 1fr; padding: 10px; }
+    .crease { display: none; }
+    .page.left {
+      position: absolute;
+      inset: 10px;
+      z-index: 5;
+      border-radius: 4px;
+      background-image: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      padding: 32px 24px 16px;
+      opacity: 0;
+      transform: translateX(-12px);
+      pointer-events: none;
+      transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+    }
+    .book.show-index .page.left { opacity: 1; transform: none; pointer-events: auto; }
+    .page.right { border-radius: 4px; background-image: none; padding: 32px 40px 16px 0; }
+    .margin { left: 48px; }
+    .sheet { padding-left: 60px; }
+    .page-foot { padding-left: 60px; }
+    .ribbon { right: 20px; }
+    .entries-toggle { display: grid; }
+    .date-btn { font-size: 44px; }
+    .confirm { right: 40px; }
+    .date-pop { left: 52px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+    <symbol id="i-image-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6M19 2v6M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><circle cx="9" cy="9" r="2"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.4 3.6a1 1 0 0 1 3 3L7.4 18.6a2 2 0 0 1-.9.5l-2.9.8a.5.5 0 0 1-.6-.6l.8-2.9a2 2 0 0 1 .5-.9z"/></symbol>
+    <symbol id="i-highlighter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L9.5 3.64A1 1 0 0 0 8 4.5Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="4" width="4" height="16" rx="1"/><rect fill="currentColor" x="14" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  </defs>
+</svg>
+
+<div class="titlebar" aria-hidden="true"><img src="icon.png" alt="">Diary</div>
+
+<main class="book" id="book">
+  <section class="page left" aria-label="Entries">
+    <div class="index-head">
+      <h1 class="book-title">Diary<small id="year"></small></h1>
+      <button class="btn" id="new" title="New page (Ctrl+N)"><svg><use href="#i-plus"/></svg>New page</button>
+    </div>
+
+    <label class="search">
+      <svg><use href="#i-search"/></svg>
+      <input id="q" type="search" placeholder="Search" autocomplete="off" aria-label="Search entries">
+    </label>
+
+    <nav class="entries" id="entries"></nav>
+
+    <div class="index-foot">
+      <span id="count"></span>
+      <div class="links">
+        <button class="link" id="export" title="Save a backup file"><svg><use href="#i-down"/></svg>Back up</button>
+        <button class="link" id="import" title="Restore from a backup file"><svg><use href="#i-up"/></svg>Restore</button>
+        <input type="file" id="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <section class="page right" id="right" aria-label="Open entry">
+    <div class="margin"></div>
+
+    <div class="sheet" id="sheet">
+      <div class="entry-head">
+        <div>
+          <h2 class="date"><button class="date-btn" id="date" title="Change the date" aria-expanded="false"></button></h2>
+          <div class="date-meta" id="meta"></div>
+        </div>
+        <div class="tools">
+          <div class="toolset" role="radiogroup" aria-label="Tool" id="toolset">
+            <button class="tool" role="radio" data-tool="type" title="Write (T)" aria-label="Write with the keyboard"><svg><use href="#i-type"/></svg></button>
+            <button class="tool" role="radio" data-tool="pen" title="Pen (P)" aria-label="Draw with the pen"><svg><use href="#i-pen"/></svg></button>
+            <button class="tool" role="radio" data-tool="hl" title="Highlighter (H)" aria-label="Highlighter"><svg><use href="#i-highlighter"/></svg></button>
+            <button class="tool" role="radio" data-tool="eraser" title="Eraser (E)" aria-label="Eraser"><svg><use href="#i-eraser"/></svg></button>
+          </div>
+          <button class="swatch-btn" id="swatchBtn" title="Colour and opacity" aria-label="Colour and opacity" aria-expanded="false"><i></i></button>
+          <button class="icon-btn" id="undoInk" title="Undo last stroke (Ctrl+Z)" aria-label="Undo last stroke" disabled><svg><use href="#i-undo"/></svg></button>
+          <span class="sep"></span>
+          <button class="icon-btn" id="recBtn" title="Record a voice note" aria-label="Record a voice note"><svg><use href="#i-mic"/></svg></button>
+          <span class="recorder" id="recorder" role="status" aria-label="Recording" hidden><i class="rec-dot"></i><span id="recTime">0:00</span><button class="rec-btn" id="recStop" title="Stop and pin to the page" aria-label="Stop recording"><svg><use href="#i-stop"/></svg></button><button class="rec-btn" id="recDiscard" title="Discard" aria-label="Discard recording"><svg><use href="#i-x"/></svg></button></span>
+          <button class="icon-btn" id="addPhoto" title="Add a photo (or paste one)" aria-label="Add a photo"><svg><use href="#i-image-plus"/></svg></button>
+          <input type="file" id="photoFile" accept="image/*" multiple hidden>
+          <button class="icon-btn entries-toggle" id="toggle" title="All entries" aria-label="All entries"><svg><use href="#i-list"/></svg></button>
+          <button class="icon-btn" id="tear" title="Tear out this page" aria-label="Tear out this page"><svg><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+
+      <div class="writing-wrap" id="wrap">
+        <div class="scroller" id="scroller">
+          <div class="writing" id="text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Entry"></div>
+          <svg class="ink" id="ink" aria-label="Drawings"></svg>
+        </div>
+        <div class="hint" id="hint">Dear diary…</div>
+      </div>
+    </div>
+
+    <div class="page-foot">
+      <span id="pageno"></span>
+      <span id="status"></span>
+    </div>
+
+    <div class="pop confirm" id="confirm" role="dialog" aria-label="Tear out page">
+      <p>Tear out this page for good?</p>
+      <div class="row">
+        <button class="btn quiet" id="keep">Keep it</button>
+        <button class="btn danger" id="doTear">Tear out</button>
+      </div>
+    </div>
+
+    <div class="pop swatch-pop" id="swatchPop" role="dialog" aria-label="Colour and opacity">
+      <h3 id="swTitle"></h3>
+      <div class="swatches" id="swatches"></div>
+      <label class="slider" id="opRow">Opacity<input type="range" id="opIn" min="10" max="100" step="5"><output id="opOut"></output></label>
+      <label class="slider" id="sizeRow">Size<input type="range" id="sizeIn" min="1" max="12" step="1"><output id="sizeOut"></output></label>
+      <svg class="preview" id="preview" viewBox="0 0 264 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    </div>
+
+    <div class="pop date-pop" id="datePop" role="dialog" aria-label="Change the date">
+      <div class="fields">
+        <label>Date<input type="date" id="dateIn"></label>
+        <label>Time<input type="time" id="timeIn"></label>
+      </div>
+      <div class="row">
+        <button class="btn quiet" id="dateToday">Now</button>
+        <button class="btn" id="dateDone">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="crease"></div>
+  <div class="ribbon" aria-hidden="true"></div>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Photo" aria-hidden="true">
+  <figure class="big">
+    <img id="lbImg" alt="">
+    <input id="lbCap" placeholder="Add a caption" aria-label="Caption" maxlength="80">
+  </figure>
+  <div class="lb-bar">
+    <button class="lb-btn" id="lbPrev" aria-label="Previous photo"><svg><use href="#i-left"/></svg></button>
+    <span class="count" id="lbCount"></span>
+    <button class="lb-btn" id="lbNext" aria-label="Next photo"><svg><use href="#i-right"/></svg></button>
+    <span class="lb-sep"></span>
+    <button class="lb-btn" id="lbRemove"><svg><use href="#i-trash"/></svg><span>Remove photo</span></button>
+    <button class="lb-btn" id="lbClose"><svg><use href="#i-x"/></svg>Close</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const KEY = "diary.entries.v1";
+  const PEN_KEY = "diary.pen.v1";
+  // w = how heavy the ink sits on the page (see the .w-* classes)
+  const PENS = [
+    { id: "m-blue", name: "Blue marker", c: "#1d3f9e", w: "marker" },
+    { id: "m-black", name: "Black marker", c: "#1b1b1d", w: "marker" },
+    { id: "m-red", name: "Red marker", c: "#c4232b", w: "marker" },
+    { id: "blue", name: "Blue-black ink", c: "#1f2c4d", w: "ink" },
+    { id: "sepia", name: "Sepia ink", c: "#5a3a22", w: "ink" },
+    { id: "green", name: "Green ink", c: "#264434", w: "ink" },
+    { id: "pencil", name: "Pencil", c: "#4a4744", w: "pencil" },
+  ];
+  const HIGHLIGHTS = [
+    { name: "Yellow", c: "#ffe14a" },
+    { name: "Green", c: "#a5e86b" },
+    { name: "Pink", c: "#ff9bd0" },
+    { name: "Orange", c: "#ffb65c" },
+    { name: "Blue", c: "#8fd3ff" },
+    { name: "Lilac", c: "#cdb4ff" },
+  ];
+  const TOOL_KEY = "diary.tools.v1";
+  const SVG = "http://www.w3.org/2000/svg";
+  const MAX_SIDE = 1600;
+  // A photo's place in the text is stored as a marker like ⟦p1abc⟧
+  const MARK = /⟦(p[a-z0-9]+)⟧/g;
+  const mark = (id) => `⟦${id}⟧`;
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    book: $("book"), right: $("right"), entries: $("entries"), q: $("q"), count: $("count"), year: $("year"),
+    sheet: $("sheet"), date: $("date"), meta: $("meta"), ed: $("text"), hint: $("hint"),
+    pens: $("pens"), pageno: $("pageno"), status: $("status"),
+    tear: $("tear"), confirm: $("confirm"), keep: $("keep"), doTear: $("doTear"),
+    datePop: $("datePop"), dateIn: $("dateIn"), timeIn: $("timeIn"), dateToday: $("dateToday"), dateDone: $("dateDone"),
+    addPhoto: $("addPhoto"), photoFile: $("photoFile"),
+    lightbox: $("lightbox"), lbImg: $("lbImg"), lbCap: $("lbCap"), lbPrev: $("lbPrev"), lbNext: $("lbNext"),
+    lbCount: $("lbCount"), lbRemove: $("lbRemove"), lbClose: $("lbClose"),
+    newBtn: $("new"), exportBtn: $("export"), importBtn: $("import"), file: $("file"), toggle: $("toggle"),
+  };
+  const ed = els.ed;
+  Object.assign(els, {
+    wrap: $("wrap"), scroller: $("scroller"), ink: $("ink"), toolset: $("toolset"),
+    swatchBtn: $("swatchBtn"), swatchPop: $("swatchPop"), swTitle: $("swTitle"), swatches: $("swatches"),
+    opRow: $("opRow"), opIn: $("opIn"), opOut: $("opOut"), sizeRow: $("sizeRow"), sizeIn: $("sizeIn"), sizeOut: $("sizeOut"),
+    preview: $("preview"), undoInk: $("undoInk"),
+    recBtn: $("recBtn"), recorder: $("recorder"), recTime: $("recTime"), recStop: $("recStop"), recDiscard: $("recDiscard"),
+  });
+
+  // ---------- entry storage (text) ----------
+  function load() {
+    let list;
+    try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch { list = []; }
+    // older pages kept photos in a strip above the text: pin them to the top of the text
+    list.forEach((e) => {
+      e.photos = e.photos || [];
+      if (e.photos.length && !markersOf(e.text).length) {
+        e.text = e.photos.map((p) => mark(p.id)).join("") + e.text;
+      }
+      e.photos.forEach((p) => { if (!p.side) p.side = "right"; });
+    });
+    return list;
+  }
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(entries));
+      return true;
+    } catch { return false; }
+  }
+
+  // ---------- photo storage (IndexedDB, blobs) ----------
+  let dbPromise = null;
+  function db() {
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        const r = indexedDB.open("diary-photos", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("photos");
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+    }
+    return dbPromise;
+  }
+  async function idb(mode, fn) {
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction("photos", mode);
+      const req = fn(tx.objectStore("photos"));
+      tx.oncomplete = () => resolve(req && req.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  const putPhoto = (id, blob) => idb("readwrite", (s) => s.put(blob, id));
+  const getPhoto = (id) => idb("readonly", (s) => s.get(id));
+  const delPhoto = (id) => idb("readwrite", (s) => s.delete(id));
+  const photoKeys = () => idb("readonly", (s) => s.getAllKeys());
+
+  const urls = new Map();
+  async function photoURL(id) {
+    if (urls.has(id)) return urls.get(id);
+    const blob = await getPhoto(id).catch(() => null);
+    if (!blob) return "";
+    const u = URL.createObjectURL(blob);
+    urls.set(id, u);
+    return u;
+  }
+  function forgetURL(id) {
+    if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); }
+  }
+
+  // ---------- helpers ----------
+  function markersOf(text) { return [...(text || "").matchAll(MARK)].map((m) => m[1]); }
+  const plain = (text) => (text || "").replace(/⟦[^⟧]*⟧/g, "");
+
+  let entries = load();
+  let pen = (() => { try { return localStorage.getItem(PEN_KEY) || "blue"; } catch { return "blue"; } })();
+  let currentId = null;
+  let saveTimer = null;
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const byNewest = (a, b) => b.created - a.created;
+const penOf = (id) => PENS.find((p) => p.id === id) || PENS.find((p) => p.id === "blue");
+  const penColor = (id) => (typeof id === "string" && id[0] === "#" ? id : penOf(id).c);
+  const penWeight = (id) => (typeof id === "string" && id[0] === "#" ? "custom" : penOf(id).w);
+  function setWeight(el, id) {
+    el.classList.remove("w-marker", "w-ink", "w-pencil", "w-custom");
+    el.classList.add("w-" + penWeight(id));
+  }
+  const current = () => entries.find((e) => e.id === currentId);
+  const metaOf = (e, id) => {
+    let p = (e.photos || []).find((x) => x.id === id);
+    if (!p) { p = { id, caption: "", side: "right" }; e.photos = (e.photos || []).concat(p); }
+    return p;
+  };
+  // photos in the order they appear in the text
+  const photosOf = (e) => (e ? markersOf(e.text).map((id) => metaOf(e, id)) : []);
+const isEmpty = (e) => !plain(e.text).trim() && !/⟦[pv][a-z0-9]+⟧/.test(e.text) && !(e.ink && e.ink.length);
+
+  // ---------- formatting ----------
+  const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const fmtTime = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  const fmtShort = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const fmtMonth = (t) => new Date(t).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const fmtYear = (t) => new Date(t).getFullYear();
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const firstLine = (s) => plain(s).split("\n").find((l) => l.trim()) || "";
+  const words = (s) => { const t = plain(s).trim(); return t ? t.split(/\s+/).length : 0; };
+  const pad = (n) => String(n).padStart(2, "0");
+  const tilt = (id) => {
+    let h = 0;
+    for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0;
+    return ((Math.abs(h) % 9) - 4) * 0.75; // -3deg .. 3deg
+  };
+
+  // ---------- the editor: text with polaroids inside it ----------
+  function polaroidEl(p) {
+    const el = document.createElement("span");
+    el.className = "polaroid" + (p.side === "left" ? " left" : "");
+    el.contentEditable = "false";
+    el.dataset.id = p.id;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", (p.caption ? `Photo: ${p.caption}` : "Photo") + ". Drag to move, Enter to view");
+    el.title = "Drag to move · click to view";
+    el.style.setProperty("--r", tilt(p.id) + "deg");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.draggable = false;
+    const cap = document.createElement("span");
+    cap.className = "cap";
+    cap.textContent = p.caption || "";
+    el.append(img, cap);
+    photoURL(p.id).then((u) => { img.src = u; });
+    return el;
+  }
+
+  // ---------- coloured words ----------
+  function runEl(penId) {
+    const sp = document.createElement("span");
+    sp.className = "run";
+    sp.dataset.pen = penId;
+    sp.style.color = penColor(penId);
+    setWeight(sp, penId);
+    return sp;
+  }
+
+  function selectionInEditor() {
+    const sel = getSelection();
+    if (!sel.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    if (r.collapsed || !ed.contains(r.commonAncestorContainer)) return null;
+    return r;
+  }
+
+  // pull a run out of any run it sits in, splitting the outer one around it
+  function liftRun(sp) {
+    while (sp.parentNode !== ed && sp.parentElement && sp.parentElement.classList.contains("run")) {
+      const outer = sp.parentElement;
+      const after = outer.cloneNode(false);
+      while (sp.nextSibling) after.appendChild(sp.nextSibling);
+      outer.after(sp);
+      sp.after(after);
+    }
+  }
+
+  function tidyRuns() {
+    ed.querySelectorAll(".run").forEach((sp) => {
+      if (!sp.textContent && !sp.querySelector(".polaroid, .voice")) sp.remove();
+    });
+    ed.normalize();
+    ed.querySelectorAll(".run").forEach((sp) => {
+      let next = sp.nextSibling;
+      while (next && next.nodeType === 3 && next.data === "") { const n = next.nextSibling; next.remove(); next = n; }
+      if (next && next.nodeType === 1 && next.classList.contains("run") && next.dataset.pen === sp.dataset.pen) {
+        while (next.firstChild) sp.appendChild(next.firstChild);
+        next.remove();
+      }
+    });
+    ed.normalize();
+  }
+
+  // recolour exactly the selected words; returns a range over them so the colour can be changed again
+  function colorRange(range, penId) {
+    const frag = range.extractContents();
+    frag.querySelectorAll(".run").forEach((sp) => sp.replaceWith(...sp.childNodes));
+    const sp = runEl(penId);
+    sp.appendChild(frag);
+    range.insertNode(sp);
+    liftRun(sp);
+    tidyRuns();
+    const keep = document.createRange();
+    keep.selectNodeContents(sp.isConnected ? sp : ed);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(keep);
+    return keep;
+  }
+
+  function renderEditor() {
+    const e = current();
+    ed.textContent = "";
+    if (!e) return;
+    const stack = [ed];
+    e.text.split(/(⟦[^⟧]*⟧)/).forEach((part) => {
+      const top = stack[stack.length - 1];
+      let m;
+      if ((m = /^⟦(p[a-z0-9]+)⟧$/.exec(part))) top.appendChild(polaroidEl(metaOf(e, m[1])));
+      else if ((m = /^⟦(v[a-z0-9]+)⟧$/.exec(part))) top.appendChild(voiceEl(voiceMeta(e, m[1])));
+      else if ((m = /^⟦c:([^⟧]+)⟧$/.exec(part))) { const r = runEl(m[1]); top.appendChild(r); stack.push(r); }
+      else if (part === "⟦/c⟧") { if (stack.length > 1) stack.pop(); }
+      else if (part) top.appendChild(document.createTextNode(part));
+    });
+    // a trailing newline needs a <br> to show its empty line
+    if (e.text.endsWith("\n")) ed.appendChild(document.createElement("br"));
+    paintHint();
+  }
+
+  function serialize() {
+    let out = "";
+    const walk = (node) => {
+      node.childNodes.forEach((n) => {
+        if (n.nodeType === 3) out += n.data;
+        else if (n.nodeName === "BR") { if (!(node === ed && n === ed.lastChild)) out += "\n"; }
+        else if (n.classList && (n.classList.contains("polaroid") || n.classList.contains("voice"))) {
+          if (!n.classList.contains("ghost")) out += mark(n.dataset.id);
+        }
+        else if (n.classList && n.classList.contains("run")) {
+          if (n.textContent || n.querySelector(".polaroid, .voice")) { out += `⟦c:${n.dataset.pen}⟧`; walk(n); out += "⟦/c⟧"; }
+        }
+        else if (n.nodeName === "DIV" || n.nodeName === "P") {
+          if (out && !out.endsWith("\n")) out += "\n";
+          walk(n);
+        }
+        else walk(n);
+      });
+    };
+    walk(ed);
+    return out;
+  }
+
+  function syncFromEditor() {
+    const e = current();
+    if (!e) return;
+    e.text = serialize();
+    ed.querySelectorAll(".polaroid").forEach((el) => {
+      metaOf(e, el.dataset.id).side = el.classList.contains("left") ? "left" : "right";
+    });
+    ed.querySelectorAll(".voice").forEach((el) => {
+      voiceMeta(e, el.dataset.id).side = el.classList.contains("left") ? "left" : "right";
+    });
+    e.updated = Date.now();
+    paintHint();
+  }
+
+  function markStacks() {
+    ed.querySelectorAll(".polaroid, .voice").forEach((el) => {
+      let prev = el.previousSibling;
+      while (prev && prev.nodeType === 3 && prev.data === "") prev = prev.previousSibling;
+      el.classList.toggle("stacked", !!(prev && prev.classList && (prev.classList.contains("polaroid") || prev.classList.contains("voice"))));
+    });
+  }
+
+  function paintHint() {
+    markStacks();
+    const e = current();
+    els.hint.hidden = !!(e && !isEmpty(e)) || ed.querySelector(".polaroid, .voice") !== null;
+  }
+
+  function caretToEnd() {
+    ed.focus();
+    const r = document.createRange();
+    r.selectNodeContents(ed);
+    r.collapse(false);
+    const s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  function saveSoon(saving) {
+    paintStatus(saving);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const ok = persist();
+      if (ok) paintStatus(); else els.status.textContent = "Could not save";
+      renderIndex();
+    }, 400);
+  }
+
+  ed.addEventListener("input", () => {
+    syncFromEditor();
+    saveSoon(true);
+  });
+
+  // ---------- entries ----------
+  function newEntry() {
+    // reuse today's untouched page instead of stacking blanks
+    const blank = entries.find((e) => isEmpty(e) && sameDay(e.created, Date.now()));
+    if (blank) { open(blank.id, true); caretToEnd(); return; }
+    const e = { id: uid(), created: Date.now(), updated: Date.now(), text: "", pen, photos: [] };
+    entries.push(e);
+    pruneBlanks(e.id);
+    persist();
+    open(e.id, true);
+    caretToEnd();
+  }
+
+  function pruneBlanks(keepId) {
+    entries = entries.filter((e) => e.id === keepId || !isEmpty(e));
+  }
+
+  function open(id, animate) {
+    stopPlaying();
+    if (id !== currentId) pruneBlanks(id);
+    currentId = id;
+    const e = current();
+    if (!e) return;
+    renderEditor();
+    renderInk();
+    undoStack = [];
+    paintUndo();
+    els.scroller.scrollTop = 0;
+    paintEntry();
+    renderIndex();
+    closePops();
+    els.book.classList.remove("show-index");
+    if (animate) {
+      els.sheet.classList.remove("turning");
+      void els.sheet.offsetWidth;
+      els.sheet.classList.add("turning");
+    }
+  }
+
+  function paintEntry() {
+    const e = current();
+    if (!e) return;
+    els.date.textContent = fmtDate(e.created);
+    const edited = e.updated - e.created > 60000 && !isEmpty(e)
+      ? ` · edited ${sameDay(e.updated, e.created) ? fmtTime(e.updated) : fmtShort(e.updated)}`
+      : "";
+    els.meta.textContent = `${fmtYear(e.created)} · ${fmtTime(e.created)}${edited}`;
+    els.sheet.style.setProperty("--ink-c", penColor(e.pen));
+    setWeight(ed, e.pen);
+    const ordered = [...entries].sort((a, b) => a.created - b.created);
+    els.pageno.textContent = `Page ${ordered.findIndex((x) => x.id === e.id) + 1}`;
+    paintStatus();
+    paintSwatch();
+  }
+
+  function paintStatus(saving) {
+    const e = current();
+    if (!e) return;
+    const n = words(e.text);
+    const p = markersOf(e.text).length;
+    const v = voiceIdsOf(e.text).length;
+    const parts = [];
+    if (n) parts.push(n === 1 ? "1 word" : `${n} words`);
+    if (p) parts.push(p === 1 ? "1 photo" : `${p} photos`);
+    if (v) parts.push(v === 1 ? "1 voice note" : `${v} voice notes`);
+    if (parts.length) parts.push(saving ? "writing" : "kept");
+    els.status.textContent = parts.join(" · ");
+  }
+
+  // ---------- tools: type, pen, highlighter, eraser ----------
+  const TOOL_KEYS = { t: "type", p: "pen", h: "hl", e: "eraser" };
+  const TOOL_NAMES = { type: "Writing ink", pen: "Pen", hl: "Highlighter" };
+  const TOOL_DEFAULTS = {
+    pen: { color: "#1d3f9e", opacity: 1, size: 3 },
+    hl: { color: "#ffe14a", opacity: 0.45, size: 18 },
+  };
+  const SIZE_RANGE = { pen: [1, 12], hl: [8, 40] };
+  let tool = "type";
+  let tools = (() => {
+    try {
+      const t = JSON.parse(localStorage.getItem(TOOL_KEY)) || {};
+      return { pen: { ...TOOL_DEFAULTS.pen, ...t.pen }, hl: { ...TOOL_DEFAULTS.hl, ...t.hl } };
+    } catch { return structuredClone(TOOL_DEFAULTS); }
+  })();
+  const saveTools = () => { try { localStorage.setItem(TOOL_KEY, JSON.stringify(tools)); } catch {} };
+
+  function setTool(t) {
+    tool = t;
+    els.toolset.querySelectorAll(".tool").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.tool === t)));
+    els.wrap.classList.toggle("drawing", t === "pen" || t === "hl");
+    els.wrap.classList.toggle("erasing", t === "eraser");
+    closePops();
+    if (t === "type") ed.focus();
+    else if (document.activeElement === ed) ed.blur();
+    paintSwatch();
+  }
+  els.toolset.addEventListener("click", (ev) => {
+    const b = ev.target.closest(".tool");
+    if (b) setTool(b.dataset.tool);
+  });
+
+  // ---------- colour swatch ----------
+  function currentStyle() {
+    if (tool === "pen" || tool === "hl") return tools[tool];
+    const e = current();
+    return { color: penColor(e ? e.pen : pen), opacity: 1 };
+  }
+
+  function paintSwatch() {
+    const st = currentStyle();
+    const dot = els.swatchBtn.querySelector("i");
+    dot.style.setProperty("--sw", st.color);
+    dot.style.setProperty("--swo", st.opacity);
+    els.swatchBtn.disabled = tool === "eraser";
+    if (els.swatchPop.classList.contains("open")) renderSwatchPop();
+  }
+
+  let selRange = null;
+
+  function setColor(hex, penId) {
+    if (tool === "pen" || tool === "hl") {
+      tools[tool].color = hex;
+      saveTools();
+    } else if (selRange && !selRange.collapsed && ed.contains(selRange.commonAncestorContainer)) {
+      selRange = colorRange(selRange, penId || hex);
+      syncFromEditor();
+      saveSoon();
+      renderSwatchPop();
+      return;
+    } else {
+      const id = penId || hex;
+      pen = id;
+      try { localStorage.setItem(PEN_KEY, id); } catch {}
+      const e = current();
+      if (e) { e.pen = id; persist(); renderIndex(); paintEntry(); }
+    }
+    paintSwatch();
+  }
+
+  function renderSwatchPop() {
+    const st = currentStyle();
+    const drawing = tool === "pen" || tool === "hl";
+    const forSelection = tool === "type" && selRange && !selRange.collapsed;
+    els.swTitle.textContent = forSelection ? "Ink for the selected words" : (TOOL_NAMES[tool] || "Writing ink");
+    const list = tool === "hl" ? HIGHLIGHTS.map((h) => ({ c: h.c, name: h.name })) : PENS.map((p) => ({ c: p.c, name: p.name, id: p.id }));
+    const e = current();
+    let activeId = tool === "type" && e ? e.pen : null;
+    if (forSelection) {
+      const host = selRange.startContainer.nodeType === 1 ? selRange.startContainer : selRange.startContainer.parentElement;
+      const run = host && host.closest(".run");
+      activeId = run ? run.dataset.pen : activeId;
+    }
+    const cur = st.color.toLowerCase();
+    els.swatches.innerHTML = "";
+    let matched = false;
+    list.forEach((it) => {
+      const b = document.createElement("button");
+      b.className = "sw";
+      b.title = it.name;
+      b.setAttribute("aria-label", it.name);
+      const on = activeId ? activeId === it.id : it.c.toLowerCase() === cur;
+      if (on) matched = true;
+      b.setAttribute("aria-pressed", String(on));
+      b.style.setProperty("--c", it.c);
+      b.onclick = () => setColor(it.c, tool === "type" ? it.id : null);
+      els.swatches.appendChild(b);
+    });
+    // any other colour
+    const custom = document.createElement("label");
+    custom.className = "sw custom";
+    custom.title = "Pick any colour";
+    custom.setAttribute("aria-pressed", String(!matched));
+    if (!matched) custom.style.setProperty("--c", st.color);
+    custom.innerHTML = '<svg><use href="#i-plus"/></svg><input type="color" aria-label="Pick any colour">';
+    const input = custom.querySelector("input");
+    input.value = /^#[0-9a-f]{6}$/i.test(st.color) ? st.color : "#1d3f9e";
+    input.addEventListener("input", () => setColor(input.value));
+    els.swatches.appendChild(custom);
+
+    els.opRow.hidden = !drawing;
+    els.sizeRow.hidden = !drawing;
+    if (drawing) {
+      els.opIn.value = Math.round(st.opacity * 100);
+      els.opOut.textContent = `${Math.round(st.opacity * 100)}%`;
+      const [lo, hi] = SIZE_RANGE[tool];
+      els.sizeIn.min = lo; els.sizeIn.max = hi;
+      els.sizeIn.value = st.size;
+      els.sizeOut.textContent = `${st.size}px`;
+    }
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const st = currentStyle();
+    const p = els.preview;
+    p.innerHTML = "";
+    if (tool !== "pen") {
+      const t = document.createElementNS(SVG, "text");
+      t.setAttribute("x", "16");
+      t.setAttribute("y", "38");
+      t.setAttribute("font-family", "Hyraun, Caveat, cursive");
+      t.setAttribute("font-size", "30");
+      t.setAttribute("fill", tool === "type" ? st.color : "#1f2c4d");
+      t.textContent = "Dear diary, today…";
+      p.appendChild(t);
+    }
+    if (tool === "pen" || tool === "hl") {
+      const path = document.createElementNS(SVG, "path");
+      path.setAttribute("d", tool === "hl" ? "M14 30 C 80 27, 170 33, 250 29" : "M16 34 C 46 8, 70 52, 104 26 S 160 10, 186 30 S 232 44, 248 22");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", st.color);
+      path.setAttribute("stroke-opacity", st.opacity);
+      path.setAttribute("stroke-width", st.size);
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("class", "ph");
+      p.appendChild(path);
+    }
+  }
+
+  // keep the text selection alive while choosing a colour
+  els.swatchBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+  els.swatchPop.addEventListener("mousedown", (ev) => {
+    if (!ev.target.closest("input")) ev.preventDefault();
+  });
+  els.swatchBtn.onclick = () => {
+    const open = els.swatchPop.classList.contains("open");
+    closePops();
+    if (open) return;
+    const r = tool === "type" ? selectionInEditor() : null;
+    selRange = r ? r.cloneRange() : null;
+    const top = els.swatchBtn.getBoundingClientRect().bottom - els.right.getBoundingClientRect().top;
+    els.swatchPop.style.top = Math.round(top + 8) + "px";
+    renderSwatchPop();
+    els.swatchPop.classList.add("open");
+    els.swatchBtn.setAttribute("aria-expanded", "true");
+  };
+  els.opIn.addEventListener("input", () => {
+    if (!tools[tool]) return;
+    tools[tool].opacity = els.opIn.value / 100;
+    els.opOut.textContent = `${els.opIn.value}%`;
+    saveTools(); paintSwatch(); renderPreview();
+  });
+  els.sizeIn.addEventListener("input", () => {
+    if (!tools[tool]) return;
+    tools[tool].size = Number(els.sizeIn.value);
+    els.sizeOut.textContent = `${els.sizeIn.value}px`;
+    saveTools(); renderPreview();
+  });
+
+  // ---------- drawing layer ----------
+  let undoStack = [];
+  let stroke = null;
+  let erasing = null;
+
+  function pathD(pts) {
+    if (pts.length === 1) return `M${pts[0][0]} ${pts[0][1]}l0.01 0`;
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x, y] = pts[i], [nx, ny] = pts[i + 1];
+      d += ` Q${x} ${y} ${((x + nx) / 2).toFixed(1)} ${((y + ny) / 2).toFixed(1)}`;
+    }
+    const l = pts[pts.length - 1];
+    return d + ` L${l[0]} ${l[1]}`;
+  }
+  function strokeEl(st) {
+    const p = document.createElementNS(SVG, "path");
+    p.setAttribute("d", pathD(st.pts));
+    p.setAttribute("stroke", st.color);
+    p.setAttribute("stroke-opacity", st.opacity);
+    p.setAttribute("stroke-width", st.size);
+    return p;
+  }
+  function renderInk() {
+    els.ink.textContent = "";
+    const e = current();
+    (e && e.ink ? e.ink : []).forEach((st) => els.ink.appendChild(strokeEl(st)));
+    sizeInk();
+  }
+  function sizeInk() {
+    const e = current();
+    let maxY = 0;
+    (e && e.ink ? e.ink : []).forEach((st) => st.pts.forEach((p) => { if (p[1] > maxY) maxY = p[1]; }));
+    els.ink.style.height = Math.max(ed.offsetHeight, maxY + 40) + "px";
+  }
+  new ResizeObserver(sizeInk).observe(ed);
+
+  function inkPoint(ev) {
+    const r = els.ink.getBoundingClientRect();
+    return [Math.round((ev.clientX - r.left) * 10) / 10, Math.round((ev.clientY - r.top) * 10) / 10];
+  }
+  function inkChanged() {
+    const e = current();
+    if (!e) return;
+    e.updated = Date.now();
+    persist();
+    paintHint();
+    paintUndo();
+    renderIndex();
+  }
+  function paintUndo() { els.undoInk.disabled = !undoStack.length; }
+
+  function segDist(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const len = dx * dx + dy * dy;
+    let t = len ? ((px - ax) * dx + (py - ay) * dy) / len : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  function hits(st, x, y, r) {
+    const p = st.pts;
+    if (p.length === 1) return Math.hypot(p[0][0] - x, p[0][1] - y) <= r;
+    for (let i = 1; i < p.length; i++) if (segDist(x, y, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]) <= r) return true;
+    return false;
+  }
+  function eraseAt([x, y]) {
+    const e = current();
+    if (!e || !e.ink || !e.ink.length) return;
+    const keep = [];
+    e.ink.forEach((st, i) => {
+      if (hits(st, x, y, 10 + st.size / 2)) erasing.removed.push({ st, i });
+      else keep.push(st);
+    });
+    if (keep.length !== e.ink.length) { e.ink = keep; renderInk(); }
+  }
+
+  els.ink.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    const e = current();
+    if (!e) return;
+    ev.preventDefault();
+    els.ink.setPointerCapture(ev.pointerId);
+    const pt = inkPoint(ev);
+    if (tool === "eraser") { erasing = { removed: [] }; eraseAt(pt); return; }
+    if (tool !== "pen" && tool !== "hl") return;
+    const t = tools[tool];
+    const st = { tool, color: t.color, opacity: t.opacity, size: t.size, pts: [pt] };
+    stroke = { st, el: strokeEl(st) };
+    els.ink.appendChild(stroke.el);
+  });
+  els.ink.addEventListener("pointermove", (ev) => {
+    if (erasing) { eraseAt(inkPoint(ev)); return; }
+    if (!stroke) return;
+    const pts = stroke.st.pts;
+    for (const ce of (ev.getCoalescedEvents ? ev.getCoalescedEvents() : null) || [ev]) {
+      const p = inkPoint(ce), last = pts[pts.length - 1];
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 1.5) pts.push(p);
+    }
+    stroke.el.setAttribute("d", pathD(pts));
+  });
+  function endInk() {
+    const e = current();
+    if (stroke && e) {
+      e.ink = (e.ink || []).concat(stroke.st);
+      undoStack.push({ add: stroke.st });
+      stroke = null;
+      sizeInk();
+      inkChanged();
+    }
+    if (erasing) {
+      if (erasing.removed.length) { undoStack.push({ erase: erasing.removed }); inkChanged(); }
+      erasing = null;
+    }
+  }
+  els.ink.addEventListener("pointerup", endInk);
+  els.ink.addEventListener("pointercancel", endInk);
+
+  function undoInk() {
+    const a = undoStack.pop();
+    const e = current();
+    if (!a || !e) { paintUndo(); return; }
+    if (a.add) e.ink = (e.ink || []).filter((st) => st !== a.add);
+    else if (a.erase) {
+      e.ink = e.ink || [];
+      a.erase.slice().sort((p, q) => p.i - q.i).forEach(({ st, i }) => e.ink.splice(Math.min(i, e.ink.length), 0, st));
+    }
+    renderInk();
+    inkChanged();
+  }
+  els.undoInk.onclick = undoInk;
+
+  function renderIndex() {
+    const q = els.q.value.trim().toLowerCase();
+    const list = [...entries]
+      .filter((e) => !isEmpty(e) || e.id === currentId)
+      .filter((e) => !q
+        || plain(e.text).toLowerCase().includes(q)
+        || fmtDate(e.created).toLowerCase().includes(q)
+        || photosOf(e).some((p) => (p.caption || "").toLowerCase().includes(q)))
+      .sort(byNewest);
+
+    els.entries.innerHTML = "";
+    if (!list.length) {
+      const d = document.createElement("div");
+      d.className = "nothing";
+      d.textContent = q ? "No page mentions that" : "Nothing written yet";
+      els.entries.appendChild(d);
+    }
+
+    let lastMonth = "";
+    list.forEach((e) => {
+      const m = fmtMonth(e.created);
+      if (m !== lastMonth) {
+        const h = document.createElement("div");
+        h.className = "month";
+        h.textContent = m;
+        els.entries.appendChild(h);
+        lastMonth = m;
+      }
+      const d = new Date(e.created);
+      const b = document.createElement("button");
+      b.className = "entry";
+      b.setAttribute("aria-current", String(e.id === currentId));
+      b.style.setProperty("--ink-c", penColor(e.pen));
+      const photos = photosOf(e);
+      const line = firstLine(e.text) || (photos.find((p) => p.caption) || {}).caption || "";
+      b.innerHTML = `
+        <span class="day"><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined, { weekday: "short" })}</span></span>
+        <span class="excerpt${line ? "" : " blank"}"></span>
+        <span class="time">${voiceIdsOf(e.text).length ? '<svg aria-label="Has voice notes"><use href="#i-mic"/></svg>' : ""}${photos.length ? '<svg aria-label="Has photos"><use href="#i-image"/></svg>' : ""}${fmtTime(e.created)}</span>`;
+      b.querySelector(".excerpt").textContent = line || (photos.length ? "A photo" : voiceIdsOf(e.text).length ? "A voice note" : (e.ink && e.ink.length) ? "A sketch" : "A blank page");
+      b.onclick = () => open(e.id, true);
+      els.entries.appendChild(b);
+    });
+
+    const written = entries.filter((e) => !isEmpty(e)).length;
+    els.count.textContent = written === 1 ? "1 page written" : `${written} pages written`;
+  }
+
+  // ---------- changing the date ----------
+  function openDatePop() {
+    const e = current();
+    if (!e) return;
+    closePops();
+    const d = new Date(e.created);
+    els.dateIn.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    els.timeIn.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const below = els.meta.getBoundingClientRect().bottom - els.right.getBoundingClientRect().top;
+    els.datePop.style.top = Math.round(below + 8) + "px";
+    els.datePop.classList.add("open");
+    els.date.setAttribute("aria-expanded", "true");
+    els.dateIn.focus();
+  }
+  function applyDate() {
+    const e = current();
+    if (!e || !els.dateIn.value) return;
+    const t = new Date(`${els.dateIn.value}T${els.timeIn.value || "12:00"}`).getTime();
+    if (Number.isNaN(t)) return;
+    e.created = t;
+    if (e.updated < t) e.updated = t;
+    persist();
+    paintEntry();
+    renderIndex();
+  }
+  els.date.onclick = () => (els.datePop.classList.contains("open") ? closePops() : openDatePop());
+  els.dateIn.addEventListener("change", applyDate);
+  els.timeIn.addEventListener("change", applyDate);
+  els.dateToday.onclick = () => {
+    const d = new Date();
+    els.dateIn.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    els.timeIn.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    applyDate();
+  };
+  els.dateDone.onclick = () => { applyDate(); closePops(); ed.focus(); };
+  els.datePop.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { ev.preventDefault(); els.dateDone.click(); }
+  });
+
+  // ---------- adding photos ----------
+  async function shrink(file) {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fdfcf8"; // transparent PNGs land on photo paper, not black
+    g.fillRect(0, 0, w, h);
+    g.drawImage(bmp, 0, 0, w, h);
+    bmp.close && bmp.close();
+    return new Promise((res) => c.toBlob((b) => res(b || file), "image/jpeg", 0.86));
+  }
+
+  // where: null = top of the page, or a {node, offset} caret position
+  async function addPhotos(files, where) {
+    const e = current();
+    const images = [...files].filter((f) => f && f.type.startsWith("image/"));
+    if (!e || !images.length) return;
+    els.status.textContent = images.length === 1 ? "Pinning photo" : `Pinning ${images.length} photos`;
+    const made = [];
+    for (const f of images) {
+      try {
+        const blob = await shrink(f);
+        const id = "p" + uid();
+        await putPhoto(id, blob);
+        const p = metaOf(e, id);
+        p.side = "right";
+        made.push(polaroidEl(p));
+      } catch {
+        els.status.textContent = "That image could not be added";
+      }
+    }
+    if (!made.length) return;
+    if (where) {
+      const r = document.createRange();
+      r.setStart(where.node, where.offset);
+      made.slice().reverse().forEach((el) => r.insertNode(el));
+    } else {
+      // newest on top, next to the first line of the page
+      made.slice().reverse().forEach((el) => ed.insertBefore(el, ed.firstChild));
+      els.scroller.scrollTop = 0;
+    }
+    ed.normalize();
+    syncFromEditor();
+    persist();
+    paintEntry();
+    renderIndex();
+  }
+
+  els.addPhoto.onclick = () => els.photoFile.click();
+  els.photoFile.onchange = () => { addPhotos(els.photoFile.files, null); els.photoFile.value = ""; };
+
+  document.addEventListener("paste", (ev) => {
+    const files = [...(ev.clipboardData?.items || [])]
+      .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
+      .map((it) => it.getAsFile());
+    if (!files.length || els.lightbox.classList.contains("open")) return;
+    ev.preventDefault();
+    addPhotos(files, null);
+  });
+
+  // image files dropped from outside land where they are dropped
+  els.right.addEventListener("dragover", (ev) => {
+    if ([...ev.dataTransfer.items].some((it) => it.kind === "file")) {
+      ev.preventDefault();
+      els.right.classList.add("dropping");
+    }
+  });
+  els.right.addEventListener("dragleave", (ev) => {
+    if (!els.right.contains(ev.relatedTarget)) els.right.classList.remove("dropping");
+  });
+  els.right.addEventListener("drop", (ev) => {
+    els.right.classList.remove("dropping");
+    if (!ev.dataTransfer.files.length) return;
+    ev.preventDefault();
+    addPhotos(ev.dataTransfer.files, caretAt(ev.clientX, ev.clientY));
+  });
+
+  // ---------- moving polaroids through the text ----------
+  function caretAt(x, y) {
+    const box = ed.getBoundingClientRect();
+    if (y < box.top + 8) return { node: ed, offset: 0 };
+    let node, offset;
+    if (document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(x, y);
+      if (!p) return null;
+      node = p.offsetNode; offset = p.offset;
+    } else if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(x, y);
+      if (!r) return null;
+      node = r.startContainer; offset = r.startOffset;
+    } else return null;
+    // below the last line of writing: the end of the page
+    if (!ed.contains(node)) return { node: ed, offset: ed.childNodes.length };
+    const host = (node.nodeType === 1 ? node : node.parentElement).closest(".polaroid, .voice");
+    if (host) {
+      // pointing at another photo: go just before or after it
+      const parent = host.parentNode;
+      const i = [...parent.childNodes].indexOf(host);
+      const r = host.getBoundingClientRect();
+      return { node: parent, offset: y > r.top + r.height / 2 ? i + 1 : i };
+    }
+    if (node.nodeType === 3) {
+      // never split a word: move to the start of the word under the pointer
+      const s = node.data;
+      while (offset > 0 && !/\s/.test(s[offset - 1])) offset--;
+    }
+    return { node, offset };
+  }
+
+  let drag = null;
+
+  ed.addEventListener("pointerdown", (ev) => {
+    const del = ev.target.closest(".vdel");
+    if (del && ev.button === 0) { ev.preventDefault(); removeVoiceClick(del.closest(".voice")); return; }
+    const pol = ev.target.closest(".polaroid, .voice");
+    if (!pol || ev.button !== 0) return;
+    ev.preventDefault();
+    const r = pol.getBoundingClientRect();
+    drag = { pol, x0: ev.clientX, y0: ev.clientY, dx: ev.clientX - r.left, dy: ev.clientY - r.top, started: false, lx: 0, ly: 0, raf: 0 };
+  });
+
+  window.addEventListener("pointermove", (ev) => {
+    if (!drag) return;
+    const { pol } = drag;
+    if (!drag.started) {
+      if (Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) < 5) return;
+      drag.started = true;
+      drag.ghost = pol.cloneNode(true);
+      drag.ghost.classList.add("ghost");
+      drag.ghost.classList.remove("left");
+      drag.ghost.removeAttribute("tabindex");
+      document.body.appendChild(drag.ghost);
+      pol.classList.add("placeholder");
+      document.body.classList.add("dragging");
+      drag.lx = ev.clientX; drag.ly = ev.clientY;
+    }
+    drag.ghost.style.transform = `translate(${ev.clientX - drag.dx}px, ${ev.clientY - drag.dy}px) rotate(2deg)`;
+
+    // keep the page scrolling when dragging near its edges
+    const box = ed.getBoundingClientRect();
+    const view = els.scroller.getBoundingClientRect();
+    if (ev.clientY < view.top + 24) els.scroller.scrollTop -= 12;
+    else if (ev.clientY > view.bottom - 24) els.scroller.scrollTop += 12;
+
+    // move the real polaroid through the text; small steps are ignored so the text doesn't shiver
+    if (Math.hypot(ev.clientX - drag.lx, ev.clientY - drag.ly) < 12) return;
+    const x = ev.clientX, y = ev.clientY;
+    cancelAnimationFrame(drag.raf);
+    drag.raf = requestAnimationFrame(() => { if (drag) relocate(drag, x, y); });
+  });
+
+  function relocate(d, x, y) {
+    d.lx = x; d.ly = y;
+    const box = ed.getBoundingClientRect();
+    d.pol.classList.toggle("left", x < box.left + box.width / 2);
+    const pos = caretAt(x, y);
+    if (!pos || d.pol.contains(pos.node)) return;
+    const r = document.createRange();
+    r.setStart(pos.node, pos.offset);
+    r.insertNode(d.pol);
+    markStacks();
+  }
+
+  function endDrag(ev) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    if (!d.started) {
+      if (ev.type === "pointerup") {
+        if (d.pol.classList.contains("voice")) togglePlay(d.pol);
+        else openLightbox([...ed.querySelectorAll(".polaroid")].indexOf(d.pol));
+      }
+      return;
+    }
+    // always land exactly where the pointer was let go
+    if (ev.type === "pointerup") relocate(d, ev.clientX, ev.clientY);
+    d.ghost.remove();
+    d.pol.classList.remove("placeholder");
+    document.body.classList.remove("dragging");
+    ed.normalize();
+    syncFromEditor();
+    persist();
+    paintStatus();
+    renderIndex();
+  }
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  // keyboard: Enter opens a focused polaroid, arrows nudge it through the text
+  ed.addEventListener("keydown", (ev) => {
+    const pol = ev.target.closest && ev.target.closest(".polaroid, .voice");
+    if (!pol) return;
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      if (pol.classList.contains("voice")) togglePlay(pol);
+      else openLightbox([...ed.querySelectorAll(".polaroid")].indexOf(pol));
+    } else if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+      ev.preventDefault();
+      pol.classList.toggle("left", ev.key === "ArrowLeft");
+      syncFromEditor(); saveSoon();
+    } else if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+      ev.preventDefault();
+      // hop one paragraph up or down
+      const text = serialize();
+      const at = text.indexOf(mark(pol.dataset.id));
+      let target;
+      if (ev.key === "ArrowDown") {
+        const nl = text.indexOf("\n", at);
+        target = nl < 0 ? text.length : nl + 1;
+      } else {
+        const prev = text.lastIndexOf("\n", at - 2);
+        target = prev < 0 ? 0 : prev + 1;
+      }
+      const e = current();
+      const without = text.replace(mark(pol.dataset.id), "");
+      const adj = target > at ? target - mark(pol.dataset.id).length : target;
+      e.text = without.slice(0, adj) + mark(pol.dataset.id) + without.slice(adj);
+      renderEditor();
+      ed.querySelector(`[data-id="${pol.dataset.id}"]`)?.focus();
+      e.updated = Date.now();
+      saveSoon();
+    }
+  });
+
+  // ---------- voice notes ----------
+  const VMAX = 120;   // seconds: voice notes stay tiny
+  const VBARS = 28;   // waveform bars on the tag
+  const voiceIdsOf = (text) => [...(text || "").matchAll(/⟦(v[a-z0-9]+)⟧/g)].map((m) => m[1]);
+  const voiceMeta = (e, id) => {
+    e.voices = e.voices || [];
+    let v = e.voices.find((x) => x.id === id);
+    if (!v) { v = { id, duration: 0, peaks: [], side: "right" }; e.voices.push(v); }
+    return v;
+  };
+  const fmtDur = (sec) => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+  function voiceEl(v) {
+    const el = document.createElement("span");
+    el.className = "voice" + (v.side === "left" ? " left" : "");
+    el.contentEditable = "false";
+    el.dataset.id = v.id;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", `Voice note, ${fmtDur(v.duration)}. Enter to play, drag to move`);
+    el.title = "Click to play · drag to move";
+    el.style.setProperty("--r", (tilt(v.id) * 0.4).toFixed(2) + "deg");
+    const peaks = v.peaks && v.peaks.length ? v.peaks : Array(VBARS).fill(0.35);
+    const bars = peaks.map((p) => `<i style="height:${Math.max(14, Math.round(p * 100))}%"></i>`).join("");
+    el.innerHTML = `<span class="vplay"><svg><use href="#i-play"/></svg></span>`
+      + `<span class="wave"><span class="bars">${bars}</span><span class="bars played">${bars}</span></span>`
+      + `<span class="vtime">${fmtDur(v.duration)}</span>`
+      + `<span class="vdel" role="button" title="Remove voice note" aria-label="Remove voice note"><svg><use href="#i-x"/></svg></span>`;
+    return el;
+  }
+
+  // waveform: loudness of the recording in VBARS slices, 0..1
+  async function peaksOf(blob) {
+    try {
+      const ctx = new AudioContext();
+      const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const data = buf.getChannelData(0);
+      const step = Math.max(1, Math.floor(data.length / VBARS));
+      const out = [];
+      for (let i = 0; i < VBARS; i++) {
+        let sum = 0;
+        const end = Math.min(data.length, (i + 1) * step);
+        for (let j = i * step; j < end; j++) sum += data[j] * data[j];
+        out.push(Math.sqrt(sum / step));
+      }
+      ctx.close();
+      const max = Math.max(...out, 0.0001);
+      return out.map((x) => Math.round(Math.min(1, x / max) * 100) / 100);
+    } catch { return []; }
+  }
+
+  // ---- playing ----
+  let playing = null;
+  function setPlayIcon(el, on) {
+    const use = el.querySelector(".vplay use");
+    if (use) use.setAttribute("href", on ? "#i-pause" : "#i-play");
+    el.classList.toggle("playing", on);
+  }
+  function stopPlaying() {
+    if (!playing) return;
+    const { audio, el, dur } = playing;
+    audio.pause();
+    cancelAnimationFrame(playing.raf);
+    playing = null;
+    setPlayIcon(el, false);
+    el.style.setProperty("--p", "0%");
+    el.querySelector(".vtime").textContent = fmtDur(dur);
+  }
+  async function togglePlay(el) {
+    const id = el.dataset.id;
+    if (playing && playing.id === id) {
+      if (playing.audio.paused) playing.audio.play(); else playing.audio.pause();
+      return;
+    }
+    stopPlaying();
+    const url = await photoURL(id);
+    if (!url) { els.status.textContent = "That voice note could not be found"; return; }
+    const e = current();
+    const dur = e ? voiceMeta(e, id).duration : 0;
+    const audio = new Audio(url);
+    const me = { id, audio, el, dur, raf: 0 };
+    playing = me;
+    const tick = () => {
+      if (playing !== me) return;
+      const total = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : dur || 1;
+      el.style.setProperty("--p", Math.min(100, (audio.currentTime / total) * 100).toFixed(1) + "%");
+      el.querySelector(".vtime").textContent = fmtDur(audio.currentTime);
+      me.raf = requestAnimationFrame(tick);
+    };
+    audio.onplay = () => { setPlayIcon(el, true); cancelAnimationFrame(me.raf); tick(); };
+    audio.onpause = () => { setPlayIcon(el, false); cancelAnimationFrame(me.raf); };
+    audio.onended = () => { if (playing === me) stopPlaying(); };
+    audio.play().catch(() => { if (playing === me) stopPlaying(); });
+  }
+
+  // ---- removing (two clicks, so a stray click never deletes a memory) ----
+  function removeVoiceClick(el) {
+    const del = el.querySelector(".vdel");
+    if (!del.classList.contains("arm")) {
+      del.classList.add("arm");
+      del.title = "Click again to remove";
+      clearTimeout(del._t);
+      del._t = setTimeout(() => { del.classList.remove("arm"); del.title = "Remove voice note"; }, 3000);
+      return;
+    }
+    const id = el.dataset.id;
+    if (playing && playing.id === id) stopPlaying();
+    el.remove();
+    ed.normalize();
+    syncFromEditor();
+    const e = current();
+    if (e) e.voices = (e.voices || []).filter((v) => v.id !== id);
+    persist();
+    delPhoto(id).catch(() => {});
+    forgetURL(id);
+    paintEntry();
+    renderIndex();
+  }
+
+  // ---- recording ----
+  let rec = null;
+  function paintRecorder() {
+    els.recBtn.hidden = !!rec;
+    els.recorder.hidden = !rec;
+    if (!rec) els.recTime.textContent = "0:00";
+  }
+  async function startRecording() {
+    const e = current();
+    if (rec || !e) return;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      els.status.textContent = "No microphone. Check Windows Settings › Privacy › Microphone";
+      return;
+    }
+    stopPlaying();
+    const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    rec = { mr, stream, chunks: [], start: performance.now(), discard: false, entryId: e.id, duration: 0 };
+    mr.ondataavailable = (ev) => { if (ev.data.size) rec && rec.chunks.push(ev.data); };
+    mr.onstop = finishRecording;
+    mr.start(250);
+    rec.timer = setInterval(() => {
+      if (!rec) return;
+      const s = (performance.now() - rec.start) / 1000;
+      els.recTime.textContent = fmtDur(s);
+      if (s >= VMAX) stopRecording(false);
+    }, 200);
+    paintRecorder();
+    els.recStop.focus();
+  }
+  function stopRecording(discard) {
+    if (!rec || rec.stopping) return;
+    rec.stopping = true;
+    rec.discard = discard;
+    clearInterval(rec.timer);
+    rec.duration = Math.min(VMAX, (performance.now() - rec.start) / 1000);
+    rec.mr.stop();
+    rec.stream.getTracks().forEach((t) => t.stop());
+  }
+  async function finishRecording() {
+    const r = rec;
+    rec = null;
+    paintRecorder();
+    if (!r || r.discard || r.duration < 0.5) return;
+    const e = entries.find((x) => x.id === r.entryId);
+    if (!e) return;
+    const blob = new Blob(r.chunks, { type: r.mr.mimeType || "audio/webm" });
+    const id = "v" + uid();
+    await putPhoto(id, blob);
+    const v = voiceMeta(e, id);
+    v.duration = Math.round(r.duration * 10) / 10;
+    v.peaks = await peaksOf(blob);
+    v.side = "right";
+    if (current() !== e) {
+      // recorded for a page that is no longer open: pin it to the top of that page
+      e.text = mark(id) + e.text;
+      e.updated = Date.now();
+      persist();
+      renderIndex();
+      return;
+    }
+    ed.insertBefore(voiceEl(v), ed.firstChild);
+    els.scroller.scrollTop = 0;
+    ed.normalize();
+    syncFromEditor();
+    persist();
+    paintEntry();
+    renderIndex();
+  }
+  els.recBtn.onclick = startRecording;
+  els.recStop.onclick = () => stopRecording(false);
+  els.recDiscard.onclick = () => stopRecording(true);
+
+  // ---------- photo preview ----------
+  let lbIndex = 0;
+  let lbReturn = null;
+  let removeArmed = false;
+
+  async function showLightboxPhoto() {
+    const list = photosOf(current());
+    const p = list[lbIndex];
+    if (!p) { closeLightbox(); return; }
+    els.lbImg.src = await photoURL(p.id);
+    els.lbCap.value = p.caption || "";
+    els.lbCount.textContent = `${lbIndex + 1} of ${list.length}`;
+    els.lbPrev.disabled = lbIndex === 0;
+    els.lbNext.disabled = lbIndex === list.length - 1;
+    disarmRemove();
+  }
+  function openLightbox(i) {
+    if (i < 0) return;
+    lbIndex = i;
+    lbReturn = document.activeElement;
+    closePops();
+    showLightboxPhoto();
+    els.lightbox.classList.add("open");
+    els.lightbox.setAttribute("aria-hidden", "false");
+    els.book.inert = true;
+    els.lbClose.focus();
+  }
+  function closeLightbox() {
+    els.lightbox.classList.remove("open");
+    els.lightbox.setAttribute("aria-hidden", "true");
+    els.book.inert = false;
+    disarmRemove();
+    if (lbReturn && document.contains(lbReturn) && lbReturn !== document.body) lbReturn.focus();
+  }
+  function step(d) {
+    const n = photosOf(current()).length;
+    const next = lbIndex + d;
+    if (next < 0 || next >= n) return;
+    lbIndex = next;
+    showLightboxPhoto();
+  }
+  function disarmRemove() {
+    removeArmed = false;
+    els.lbRemove.classList.remove("warn");
+    els.lbRemove.querySelector("span").textContent = "Remove photo";
+  }
+
+  els.lbPrev.onclick = () => step(-1);
+  els.lbNext.onclick = () => step(1);
+  els.lbClose.onclick = closeLightbox;
+  els.lightbox.addEventListener("click", (ev) => { if (ev.target === els.lightbox) closeLightbox(); });
+
+  els.lbCap.addEventListener("input", () => {
+    const e = current();
+    const p = photosOf(e)[lbIndex];
+    if (!p) return;
+    p.caption = els.lbCap.value;
+    const el = ed.querySelector(`.polaroid[data-id="${p.id}"]`);
+    if (el) {
+      el.querySelector(".cap").textContent = p.caption;
+      el.setAttribute("aria-label", (p.caption ? `Photo: ${p.caption}` : "Photo") + ". Drag to move, Enter to view");
+    }
+    e.updated = Date.now();
+    saveSoon();
+  });
+  els.lbCap.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { ev.preventDefault(); els.lbCap.blur(); }
+  });
+
+  els.lbRemove.onclick = () => {
+    if (!removeArmed) {
+      removeArmed = true;
+      els.lbRemove.classList.add("warn");
+      els.lbRemove.querySelector("span").textContent = "Remove for good?";
+      return;
+    }
+    const e = current();
+    const p = photosOf(e)[lbIndex];
+    if (!p) return;
+    ed.querySelector(`.polaroid[data-id="${p.id}"]`)?.remove();
+    ed.normalize();
+    syncFromEditor();
+    e.photos = e.photos.filter((x) => x.id !== p.id);
+    persist();
+    delPhoto(p.id).catch(() => {});
+    forgetURL(p.id);
+    paintEntry();
+    renderIndex();
+    const left = photosOf(e).length;
+    if (!left) { lbReturn = ed; closeLightbox(); return; }
+    lbIndex = Math.min(lbIndex, left - 1);
+    showLightboxPhoto();
+  };
+
+  // ---------- tearing out ----------
+  function closePops() {
+    els.swatchPop.classList.remove("open");
+    els.swatchBtn.setAttribute("aria-expanded", "false");
+    els.confirm.classList.remove("open");
+    els.datePop.classList.remove("open");
+    els.date.setAttribute("aria-expanded", "false");
+  }
+  els.tear.onclick = () => {
+    const e = current();
+    if (!e) return;
+    if (isEmpty(e)) { tearOut(); return; }
+    const wasOpen = els.confirm.classList.contains("open");
+    closePops();
+    if (!wasOpen) { els.confirm.classList.add("open"); els.keep.focus(); }
+  };
+  els.keep.onclick = () => { closePops(); ed.focus(); };
+  els.doTear.onclick = tearOut;
+  function tearOut() {
+    const gone = current();
+    (gone.photos || []).concat(gone.voices || []).forEach((p) => { delPhoto(p.id).catch(() => {}); forgetURL(p.id); });
+    entries = entries.filter((e) => e.id !== currentId);
+    persist();
+    currentId = null;
+    const next = [...entries].sort(byNewest)[0];
+    if (next) open(next.id, true); else newEntry();
+  }
+
+  // ---------- backup ----------
+  const blobToDataURL = (blob) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+
+  els.exportBtn.onclick = async () => {
+    els.count.textContent = "Packing your backup";
+    const out = [];
+    for (const e of entries.filter((x) => !isEmpty(x))) {
+      const photos = [];
+      for (const p of photosOf(e)) {
+        const blob = await getPhoto(p.id).catch(() => null);
+        if (blob) photos.push({ id: p.id, caption: p.caption || "", side: p.side, data: await blobToDataURL(blob) });
+      }
+      const voices = [];
+      for (const id of voiceIdsOf(e.text)) {
+        const blob = await getPhoto(id).catch(() => null);
+        const v = voiceMeta(e, id);
+        if (blob) voices.push({ id, duration: v.duration, peaks: v.peaks, side: v.side, data: await blobToDataURL(blob) });
+      }
+      out.push({ ...e, photos, voices });
+    }
+    const data = JSON.stringify({ app: "diary", version: 3, entries: out });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    a.download = `diary-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    renderIndex();
+  };
+  els.importBtn.onclick = () => els.file.click();
+  els.file.onchange = async () => {
+    const f = els.file.files[0];
+    els.file.value = "";
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const incoming = (Array.isArray(data) ? data : data.entries || []).filter(
+        (e) => e && typeof e.text === "string" && typeof e.created === "number"
+      );
+      const have = new Map(entries.map((e) => [e.id, e]));
+      for (const e of incoming) {
+        const id = e.id || uid();
+        const mine = have.get(id);
+        if (mine && (e.updated || 0) <= (mine.updated || 0)) continue;
+        const photos = [];
+        for (const p of e.photos || []) {
+          if (!p || !p.data || !p.id) continue;
+          await putPhoto(p.id, await (await fetch(p.data)).blob());
+          forgetURL(p.id);
+          photos.push({ id: p.id, caption: p.caption || "", side: p.side || "right" });
+        }
+        const voices = [];
+        for (const v of e.voices || []) {
+          if (!v || !v.data || !v.id) continue;
+          await putPhoto(v.id, await (await fetch(v.data)).blob());
+          forgetURL(v.id);
+          voices.push({ id: v.id, duration: v.duration || 0, peaks: Array.isArray(v.peaks) ? v.peaks : [], side: v.side || "right" });
+        }
+        let text = e.text;
+        if (photos.length && !markersOf(text).length) text = photos.map((p) => mark(p.id)).join("") + text;
+        have.set(id, { id, created: e.created, updated: e.updated || e.created, text, pen: e.pen || "blue", photos, voices, ink: Array.isArray(e.ink) ? e.ink : [] });
+      }
+      entries = [...have.values()];
+      persist();
+      renderIndex();
+      if (current()) { renderEditor(); renderInk(); paintEntry(); }
+      els.count.textContent += ` · restored ${incoming.length}`;
+    } catch {
+      els.count.textContent = "That file is not a diary backup";
+    }
+  };
+
+  // ---------- tidy up photos nothing points to any more ----------
+  async function sweepPhotos() {
+    const used = new Set();
+    entries.forEach((e) => {
+      const ids = new Set(markersOf(e.text).concat(voiceIdsOf(e.text)));
+      ids.forEach((id) => used.add(id));
+      e.photos = (e.photos || []).filter((p) => ids.has(p.id));
+      e.voices = (e.voices || []).filter((v) => ids.has(v.id));
+    });
+    persist();
+    try {
+      const keys = await photoKeys();
+      for (const k of keys) if (!used.has(k)) await delPhoto(k);
+    } catch {}
+  }
+
+  // ---------- misc ----------
+  els.q.addEventListener("input", renderIndex);
+  els.newBtn.onclick = newEntry;
+  els.toggle.onclick = () => els.book.classList.toggle("show-index");
+
+  document.addEventListener("keydown", (ev) => {
+    const mod = ev.ctrlKey || ev.metaKey;
+    if (els.lightbox.classList.contains("open")) {
+      if (ev.key === "Escape") closeLightbox();
+      else if (document.activeElement !== els.lbCap && ev.key === "ArrowLeft") step(-1);
+      else if (document.activeElement !== els.lbCap && ev.key === "ArrowRight") step(1);
+      return;
+    }
+    if (mod && ev.key.toLowerCase() === "z" && !ev.shiftKey && tool !== "type") { ev.preventDefault(); undoInk(); return; }
+    const typing = document.activeElement === ed || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
+    if (!mod && !ev.altKey && !typing && TOOL_KEYS[ev.key.toLowerCase()]) { setTool(TOOL_KEYS[ev.key.toLowerCase()]); return; }
+    if (mod && ev.key.toLowerCase() === "n") { ev.preventDefault(); newEntry(); }
+    else if (mod && ev.key.toLowerCase() === "f") { ev.preventDefault(); els.book.classList.add("show-index"); els.q.focus(); }
+    else if (ev.key === "Escape") {
+      const popOpen = document.querySelector(".pop.open");
+      closePops();
+      els.book.classList.remove("show-index");
+      if (!popOpen && tool !== "type") setTool("type");
+    }
+  });
+  document.addEventListener("click", (ev) => {
+    // the path is fixed at click time, so a swatch that re-renders still counts as inside
+    const path = ev.composedPath();
+    const inside = (el) => path.includes(el);
+    if (inside(els.confirm) || inside(els.tear) || inside(els.datePop) || inside(els.date) || inside(els.swatchPop) || inside(els.swatchBtn)) return;
+    closePops();
+  });
+
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === KEY) {
+      entries = load();
+      if (!current()) currentId = null;
+      renderIndex();
+      if (current()) { renderEditor(); renderInk(); paintEntry(); }
+    }
+  });
+
+  // ---------- start ----------
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  els.year.textContent = new Date().getFullYear();
+  sweepPhotos();
+  const latest = [...entries].sort(byNewest)[0];
+  if (latest && sameDay(latest.created, Date.now())) open(latest.id);
+  else newEntry();
+  caretToEnd();
+  els.toolset.querySelector('[data-tool="type"]').setAttribute("aria-checked", "true");
+  paintSwatch();
+})();
+</script>
+</body>
+</html>
