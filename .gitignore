@@ -3,6 +3,9 @@ node_modules/
 dist/
 out/
 
+# the voice typing model (download with: npm run fetch-model)
+models/
+
 # logs and local files
 *.log
 npm-debug.log*

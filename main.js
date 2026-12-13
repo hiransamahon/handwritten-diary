@@ -1,5 +1,5 @@
 // Diary desktop app: one window that holds the book.
-const { app, BrowserWindow, Menu, shell, session } = require("electron");
+const { app, BrowserWindow, Menu, shell, session, ipcMain, utilityProcess } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -94,6 +94,49 @@ function createWindow() {
 }
 
 Menu.setApplicationMenu(null);
+
+// ---------- voice typing ----------
+// Speech is turned into text by voice-service.mjs in its own background process, with the
+// Whisper model read from a local folder. Nothing is sent anywhere.
+const modelsDir = () => (app.isPackaged ? path.join(process.resourcesPath, "models") : path.join(__dirname, "models"));
+let voice = null;
+let voiceSeq = 0;
+const voiceWaiting = new Map();
+
+function voiceService() {
+  if (voice) return voice;
+  voice = utilityProcess.fork(path.join(__dirname, "voice-service.mjs"), [], {
+    serviceName: "Diary voice typing",
+    env: { ...process.env, DIARY_MODELS: modelsDir() },
+  });
+  voice.on("message", (msg) => {
+    const w = voiceWaiting.get(msg && msg.id);
+    if (!w) return;
+    voiceWaiting.delete(msg.id);
+    if (msg.ok) w.resolve(msg.text || ""); else w.reject(new Error(msg.error || "Voice typing failed"));
+  });
+  voice.on("exit", () => {
+    voice = null;
+    for (const w of voiceWaiting.values()) w.reject(new Error("Voice typing stopped"));
+    voiceWaiting.clear();
+  });
+  return voice;
+}
+
+function askVoice(type, samples) {
+  if (!fs.existsSync(path.join(modelsDir(), "onnx-community"))) {
+    return Promise.reject(new Error("The voice typing model is missing. Run npm run fetch-model, then build again."));
+  }
+  const id = ++voiceSeq;
+  return new Promise((resolve, reject) => {
+    voiceWaiting.set(id, { resolve, reject });
+    voiceService().postMessage({ id, type, samples });
+  });
+}
+
+ipcMain.handle("voice:warm", () => askVoice("warm"));
+ipcMain.handle("voice:transcribe", (_e, samples) => askVoice("transcribe", samples));
+app.on("before-quit", () => { if (voice) voice.kill(); });
 
 app.on("second-instance", () => {
   const win = BrowserWindow.getAllWindows()[0];

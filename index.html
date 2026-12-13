@@ -644,7 +644,21 @@
     font-size: 15px;
     font-variant-numeric: tabular-nums;
   }
-  .recorder[hidden], .icon-btn[hidden] { display: none; }
+  .recorder[hidden], .icon-btn[hidden], .dictation[hidden] { display: none; }
+  .dictation {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 4px 0 12px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--pen) 12%, var(--paper));
+    color: var(--pen);
+    font-size: 15px;
+  }
+  .dict-level { width: 8px; height: 8px; border-radius: 4px; background: var(--pen); transition: transform 90ms linear; }
+  .dictation .rec-btn { color: var(--pen); }
+  .dictation .rec-btn:hover { background: color-mix(in srgb, var(--pen) 14%, transparent); }
   .rec-dot { width: 8px; height: 8px; margin-right: 4px; border-radius: 4px; background: var(--ribbon); animation: rec-live 1.2s ease-in-out infinite; }
   @keyframes rec-live { 50% { opacity: 0.3; } }
   @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
@@ -994,6 +1008,7 @@
     <symbol id="i-eraser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+    <symbol id="i-dictate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L9.5 3.64A1 1 0 0 0 8 4.5Z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="4" width="4" height="16" rx="1"/><rect fill="currentColor" x="14" y="4" width="4" height="16" rx="1"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="14" height="14" rx="2"/></symbol>
@@ -1046,6 +1061,8 @@
           <button class="swatch-btn" id="swatchBtn" title="Colour and opacity" aria-label="Colour and opacity" aria-expanded="false"><i></i></button>
           <button class="icon-btn" id="undoInk" title="Undo last stroke (Ctrl+Z)" aria-label="Undo last stroke" disabled><svg><use href="#i-undo"/></svg></button>
           <span class="sep"></span>
+          <button class="icon-btn" id="dictBtn" title="Voice typing: speak and your words are written in" aria-label="Voice typing" hidden><svg><use href="#i-dictate"/></svg></button>
+          <span class="dictation" id="dictation" role="status" aria-live="polite" hidden><i class="dict-level"></i><span id="dictState">Listening</span><button class="rec-btn" id="dictStop" title="Stop voice typing" aria-label="Stop voice typing"><svg><use href="#i-stop"/></svg></button></span>
           <button class="icon-btn" id="recBtn" title="Record a voice note" aria-label="Record a voice note"><svg><use href="#i-mic"/></svg></button>
           <span class="recorder" id="recorder" role="status" aria-label="Recording" hidden><i class="rec-dot"></i><span id="recTime">0:00</span><button class="rec-btn" id="recStop" title="Stop and pin to the page" aria-label="Stop recording"><svg><use href="#i-stop"/></svg></button><button class="rec-btn" id="recDiscard" title="Discard" aria-label="Discard recording"><svg><use href="#i-x"/></svg></button></span>
           <button class="icon-btn" id="addPhoto" title="Add a photo (or paste one)" aria-label="Add a photo"><svg><use href="#i-image-plus"/></svg></button>
@@ -1164,6 +1181,7 @@
     opRow: $("opRow"), opIn: $("opIn"), opOut: $("opOut"), sizeRow: $("sizeRow"), sizeIn: $("sizeIn"), sizeOut: $("sizeOut"),
     preview: $("preview"), undoInk: $("undoInk"),
     recBtn: $("recBtn"), recorder: $("recorder"), recTime: $("recTime"), recStop: $("recStop"), recDiscard: $("recDiscard"),
+    dictBtn: $("dictBtn"), dictation: $("dictation"), dictState: $("dictState"), dictStop: $("dictStop"), dictLevel: document.querySelector(".dict-level"),
   });
 
   // ---------- entry storage (text) ----------
@@ -1469,6 +1487,7 @@ const isEmpty = (e) => !plain(e.text).trim() && !/⟦[pv][a-z0-9]+⟧/.test(e.te
 
   function open(id, animate) {
     stopPlaying();
+    if (dict && dict.entryId !== id) stopDictation();
     if (id !== currentId) pruneBlanks(id);
     currentId = id;
     const e = current();
@@ -2273,7 +2292,7 @@ const isEmpty = (e) => !plain(e.text).trim() && !/⟦[pv][a-z0-9]+⟧/.test(e.te
   }
   async function startRecording() {
     const e = current();
-    if (rec || !e) return;
+    if (rec || !e || dict) return;
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -2339,6 +2358,158 @@ const isEmpty = (e) => !plain(e.text).trim() && !/⟦[pv][a-z0-9]+⟧/.test(e.te
   els.recBtn.onclick = startRecording;
   els.recStop.onclick = () => stopRecording(false);
   els.recDiscard.onclick = () => stopRecording(true);
+
+  // ---------- voice typing (offline) ----------
+  // Speech is cut into phrases at each pause; each phrase is turned into text by the local
+  // Whisper model (window.diaryVoice, desktop app only) and written in at the caret.
+  const SR = 16000, FRAME = 2048;                // 128 ms frames at 16 kHz
+  const PAUSE_MS = 650, MAX_PHRASE_S = 20, MIN_PHRASE_S = 0.4;
+  let dict = null;
+
+  function paintDictation(state) {
+    const on = !!dict;
+    els.dictBtn.hidden = on || !window.diaryVoice;
+    els.dictation.hidden = !on;
+    els.recBtn.disabled = on;
+    if (on) els.dictState.textContent = state || els.dictState.textContent;
+  }
+
+  function caretRange() {
+    const sel = getSelection();
+    if (sel.rangeCount && ed.contains(sel.getRangeAt(0).commonAncestorContainer)) return sel.getRangeAt(0).cloneRange();
+    const r = document.createRange();
+    r.selectNodeContents(ed);
+    r.collapse(false);
+    return r;
+  }
+
+  // the character just before the caret, to know whether a space is needed
+  function charBefore(range) {
+    const r = document.createRange();
+    r.setStart(ed, 0);
+    try { r.setEnd(range.startContainer, range.startOffset); } catch { return ""; }
+    const s = r.toString();
+    return s ? s[s.length - 1] : "";
+  }
+
+  function writeDictated(entryId, text) {
+    if (!text) return;
+    const e = entries.find((x) => x.id === entryId);
+    if (!e) return;
+    if (current() !== e) {
+      // the page was changed while the last phrase was being written: add it to the end of its page
+      e.text = e.text.replace(/\s*$/, "") + (e.text.trim() ? " " : "") + text;
+      e.updated = Date.now();
+      persist();
+      renderIndex();
+      return;
+    }
+    const range = dict && dict.range && ed.contains(dict.range.startContainer) ? dict.range : caretRange();
+    const before = charBefore(range);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    ed.focus();
+    document.execCommand("insertText", false, (before && !/\s/.test(before) ? " " : "") + text);
+    if (dict) dict.range = caretRange();
+  }
+
+  function flushPhrase() {
+    if (!dict || !dict.frames.length) return;
+    const n = dict.frames.reduce((a, f) => a + f.length, 0);
+    const voiced = dict.voicedFrames;
+    const frames = dict.frames;
+    dict.frames = [];
+    dict.voicedFrames = 0;
+    dict.speaking = false;
+    if (n / SR < MIN_PHRASE_S || voiced < 2) return;
+    const samples = new Float32Array(n);
+    let o = 0;
+    for (const f of frames) { samples.set(f, o); o += f.length; }
+    const entryId = dict.entryId;
+    dict.pending++;
+    paintDictation("Writing…");
+    dict.queue = dict.queue
+      .then(() => window.diaryVoice.transcribe(samples))
+      .then((text) => writeDictated(entryId, text))
+      .catch((err) => { els.status.textContent = String(err.message || err); })
+      .finally(() => {
+        if (!dict) return;
+        dict.pending--;
+        if (!dict.pending) paintDictation(dict.closing ? "Writing…" : "Listening");
+      });
+  }
+
+  async function startDictation() {
+    const e = current();
+    if (dict || rec || !e || !window.diaryVoice) return;
+    if (tool !== "type") setTool("type");
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch {
+      els.status.textContent = "No microphone. Check Windows Settings › Privacy › Microphone";
+      return;
+    }
+    stopPlaying();
+    const ctx = new AudioContext({ sampleRate: SR });
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(FRAME, 1, 1);
+    dict = { stream, ctx, src, proc, entryId: e.id, range: caretRange(), frames: [], preroll: [], voicedFrames: 0,
+      speaking: false, silentMs: 0, noise: 0.004, pending: 0, queue: Promise.resolve(), closing: false, ready: false };
+    proc.onaudioprocess = (ev) => {
+      if (!dict || dict.closing) return;
+      const f = new Float32Array(ev.inputBuffer.getChannelData(0));
+      let sum = 0;
+      for (let i = 0; i < f.length; i++) sum += f[i] * f[i];
+      const rms = Math.sqrt(sum / f.length);
+      els.dictLevel.style.transform = "scale(" + (1 + Math.min(1.2, rms * 18)).toFixed(2) + ")";
+      const loud = rms > Math.max(0.012, dict.noise * 3);
+      if (loud) {
+        if (!dict.speaking) { dict.frames.push(...dict.preroll); dict.preroll = []; dict.speaking = true; }
+        dict.frames.push(f);
+        dict.voicedFrames++;
+        dict.silentMs = 0;
+      } else if (dict.speaking) {
+        dict.frames.push(f);
+        dict.silentMs += (FRAME / SR) * 1000;
+        if (dict.silentMs >= PAUSE_MS) flushPhrase();
+      } else {
+        dict.noise = dict.noise * 0.95 + rms * 0.05;
+        dict.preroll.push(f);
+        if (dict.preroll.length > 2) dict.preroll.shift();
+      }
+      if (dict.speaking && dict.frames.length * FRAME / SR >= MAX_PHRASE_S) flushPhrase();
+    };
+    src.connect(proc);
+    proc.connect(ctx.destination);
+    paintDictation("Starting…");
+    window.diaryVoice.warm()
+      .then(() => { if (dict) { dict.ready = true; if (!dict.pending) paintDictation("Listening"); } })
+      .catch((err) => { els.status.textContent = String(err.message || err); stopDictation(); });
+    els.dictStop.focus();
+  }
+
+  async function stopDictation() {
+    if (!dict || dict.closing) return;
+    dict.closing = true;
+    flushPhrase();
+    dict.proc.onaudioprocess = null;
+    dict.src.disconnect();
+    dict.proc.disconnect();
+    dict.stream.getTracks().forEach((t) => t.stop());
+    if (dict.pending) paintDictation("Writing…");
+    const d = dict;
+    await d.queue;
+    d.ctx.close().catch(() => {});
+    if (dict === d) dict = null;
+    paintDictation();
+    if (current() && current().id === d.entryId) ed.focus();
+  }
+
+  els.dictBtn.onclick = startDictation;
+  els.dictStop.onclick = stopDictation;
+  paintDictation();
 
   // ---------- photo preview ----------
   let lbIndex = 0;
